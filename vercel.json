@@ -22,7 +22,7 @@
       ]
     },
     {
-      "source": "/(layoutkit\\.css|favicon\\.svg|assets/og\\.png)",
+      "source": "/(layoutkit\\.css|assets/og\\.png)",
       "headers": [
         { "key": "Cache-Control", "value": "public, max-age=3600, stale-while-revalidate=604800" }
       ]
