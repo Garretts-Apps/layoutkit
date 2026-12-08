@@ -503,3 +503,39 @@ test.describe("site walk", () => {
     }
   });
 });
+
+test.describe("playground sanitize()", () => {
+  test("strips unquoted and single-quoted event handlers, not just double-quoted ones", async ({ page }) => {
+    await page.goto("/playground");
+    const input = page.locator("#pg-input");
+    const preview = page.locator("#pg-preview");
+
+    const payloads = [
+      '<svg onload=window.__x=1></svg>',
+      "<img src=x onerror='window.__x=1'>",
+      '<img src=x OnErRoR="window.__x=1">',
+      '<a href=" jAvaScRipt:window.__x=1">click</a>',
+      "<script>window.__x=1</script>",
+    ];
+
+    for (const payload of payloads) {
+      await page.evaluate(() => {
+        window.__x = undefined;
+      });
+      await input.fill(payload);
+      await input.dispatchEvent("input");
+      await expect(preview.locator("[onload], [onerror], script")).toHaveCount(0);
+      const flagged = await page.evaluate(() => window.__x);
+      expect(flagged, payload).toBeUndefined();
+    }
+  });
+
+  test("still renders real LayoutKit markup unchanged", async ({ page }) => {
+    await page.goto("/playground");
+    const input = page.locator("#pg-input");
+    const preview = page.locator("#pg-preview");
+    await input.fill('<lk-stack gap="md"><p>Hello</p></lk-stack>');
+    await input.dispatchEvent("input");
+    await expect(preview.locator("lk-stack p")).toHaveText("Hello");
+  });
+});
