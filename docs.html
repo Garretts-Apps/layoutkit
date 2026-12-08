@@ -525,7 +525,7 @@
                 <p class="measure muted">Scroll this region. The page sets <code>--lk-sticky-top</code> so the real header clears the masthead, and this demo sets it back to 0. Where scroll-state queries exist, the title gets a hairline once it sticks. The query cannot paint the sticky element, so the line is on its child. Other browsers keep a plain sticky title.</p>
                 <div class="demo">
                   <lk-box padding="3">
-                    <lk-scroll-area id="demo-stuck" max-h="sm" tabindex="0" aria-label="Scroll the section" style="--lk-sticky-top: 0px">
+                    <lk-scroll-area id="demo-stuck" max-h="sm" tabindex="0" aria-label="Scroll the section" class="demo-sticky-top-0">
                       <lk-box sticky stuck>
                         <p class="demo-cell">Section title</p>
                       </lk-box>

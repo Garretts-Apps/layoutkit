@@ -343,7 +343,47 @@
   }
 
   const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-  const sanitize = (s) => s.replace(/<script[\s\S]*?<\/script>/gi, "").replace(/\son\w+="[^"]*"/gi, "");
+
+  // Allowlist-based sanitizer for the live preview's innerHTML. Parses into
+  // an inert <template> (its content is an inactive DocumentFragment: no
+  // scripts run and no resources load while we walk it, unlike a detached
+  // <div>), then strips every tag that can execute or embed content, every
+  // "on*" event-handler attribute regardless of quoting, and javascript:
+  // URLs in URL-bearing attributes.
+  //
+  // This is defense in depth, not the primary defense: the page's CSP
+  // (script-src 'self', no 'unsafe-inline') is what actually stops an
+  // inline handler from running if one slipped through. Don't rely on this
+  // function alone, and don't rely on the CSP alone either — keep both.
+  const SANITIZE_DROP_TAGS = new Set(["script", "style", "iframe", "frame", "object", "embed", "base", "meta", "link"]);
+  const SANITIZE_URL_ATTRS = new Set(["href", "src", "xlink:href", "action", "formaction", "srcdoc"]);
+  function sanitize(html) {
+    const template = document.createElement("template");
+    template.innerHTML = html;
+    const strip = (root) => {
+      for (const node of Array.from(root.childNodes)) {
+        if (node.nodeType !== Node.ELEMENT_NODE) continue;
+        if (SANITIZE_DROP_TAGS.has(node.tagName.toLowerCase())) {
+          node.remove();
+          continue;
+        }
+        for (const attr of Array.from(node.attributes)) {
+          const name = attr.name.toLowerCase();
+          if (name.startsWith("on")) {
+            node.removeAttribute(attr.name);
+            continue;
+          }
+          if (SANITIZE_URL_ATTRS.has(name)) {
+            const value = attr.value.replace(/[\u0000- ]/g, "").toLowerCase();
+            if (value.startsWith("javascript:")) node.removeAttribute(attr.name);
+          }
+        }
+        strip(node);
+      }
+    };
+    strip(template.content);
+    return template.innerHTML;
+  }
 
   // Assign each element a class name. Same tag + same declarations share a
   // class; the same tag with different attributes gets a numbered suffix.

@@ -467,6 +467,10 @@ lk-disclosure[panel="overlay"] > details:not([open]) > :not(summary) {
   max-block-size: calc(100dvh - var(--lk-sticky-top) - 1rem);
 }
 .toc .navlink { padding: 0.4rem 0.55rem; font-size: 0.9rem; }
+/* Demo overrides of LayoutKit's custom properties, in place of inline
+   style="--lk-…" attributes (those need style-src 'unsafe-inline'). */
+.demo-sidebar-narrow { --lk-sidebar-width: 11rem; }
+.demo-sticky-top-0 { --lk-sticky-top: 0px; }
 /* Switcher children grow to fill a row. A table of contents should keep each link at its text width. */
 .toc lk-switcher > * { flex-grow: 0; }
 
