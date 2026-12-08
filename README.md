@@ -1,7 +1,7 @@
 # LayoutKit
 
 LayoutKit is one CSS file of layout tags for semantic HTML. The file is
-84,385 bytes (13,508 bytes gzipped). There is no runtime JavaScript, no
+87,010 bytes (13,807 bytes gzipped). There is no runtime JavaScript, no
 dependency, and no build step to use it: link the stylesheet or import it once.
 
 It ships as `layoutkit-css` on npm:
@@ -11,8 +11,8 @@ It ships as `layoutkit-css` on npm:
 - GitHub: https://github.com/Garretts-Apps/layoutkit
 
 The registry’s latest release is 1.3.2, published 5 July 2026. The file in
-this repository is 2.2.0. A CDN URL for the package still serves 1.3.2 until
-2.2.0 is published.
+this repository is 2.3.0. It is not on npm yet, and a CDN URL for the package
+still serves 1.3.2. See Install.
 
 `lk-stack`, `lk-row`, `lk-grid`, and `lk-center` name the layout so you are not
 rewriting the same flex column, and so a later reader can see the intent
@@ -24,7 +24,7 @@ lists, tables, and forms.
 
 ## What LayoutKit Is
 
-- One CSS file from npm, a CDN, or a local copy.
+- One CSS file. Copy it from this repository today; npm and CDN serve 1.3.2 until 2.3.0 is published.
 - No runtime JavaScript.
 - No npm dependencies.
 - No custom element registration.
@@ -46,33 +46,53 @@ This package is the file.
 
 `--lk-base` and the OKLCH relatives derived from it do not paint anything until
 you use the variables. Named grid areas still belong in normal CSS. 2.0.0
-measures switcher, sidebar, and grid from their own size. 2.2.0 keeps those
+measures switcher, sidebar, and grid from their own size. 2.3.0 keeps those
 defaults. Centered overflow uses `safe center` where that keyword exists.
 See `packages/layoutkit/MIGRATION.md`.
 
 ## Install
 
+<!-- shared:npm-status -->
+**2.x is not on npm yet.** The registry's latest release is 1.3.2. Versions
+1.4.0 through 2.3.0 live in this repository only, so `npm install layoutkit-css`
+and the unpkg and jsDelivr URLs still serve 1.3.2. Until the owner publishes
+2.3.0, take the stylesheet from this repository. Copy the file:
+
 ```bash
-npm install layoutkit-css
+curl -fsSLO https://raw.githubusercontent.com/Garretts-Apps/layoutkit/main/layoutkit.css
 ```
 
-Import the stylesheet once at your application root or global CSS entry:
+Or build the package from a clone and install the tarball. A plain git
+dependency does not work because the package sits in `packages/layoutkit`, not
+at the repository root:
+
+```bash
+git clone https://github.com/Garretts-Apps/layoutkit.git
+npm pack ./layoutkit/packages/layoutkit
+npm install ./layoutkit-css-2.3.0.tgz
+```
+
+After 2.3.0 is published, `npm install layoutkit-css@2.3.0` pins it.
+<!-- /shared:npm-status -->
+
+Link the stylesheet from your own copy:
+
+```html
+<link rel="stylesheet" href="/css/layoutkit.css">
+```
+
+Once 2.3.0 is on npm you can import it once at your application root or global
+CSS entry, or load it from a CDN:
 
 ```js
 import "layoutkit-css/layoutkit.css";
 ```
 
-CDN usage:
-
 ```html
 <link rel="stylesheet" href="https://unpkg.com/layoutkit-css/layoutkit.css">
 ```
 
-Local copy:
-
-```html
-<link rel="stylesheet" href="/css/layoutkit.css">
-```
+Until then both of those serve 1.3.2.
 
 Load LayoutKit CSS early in the document `<head>` when it controls initial page
 layout. Avoid lazy-loading it through JavaScript for initial layout. If the CSS
@@ -292,6 +312,23 @@ import "layoutkit-css/layoutkit.css";
 array only when it still names every package you need. React prop typing still
 comes from the consuming app. LayoutKit does not depend on React.
 
+<!-- shared:adaptation -->
+## Forced Colors, Higher Contrast, And Print
+
+Three media rules sit inside `@layer layoutkit`. None of them changes the
+default look.
+
+- `forced-colors: active` maps dividers to `GrayText`, and card, popover,
+  and panel borders to `CanvasText`. The stuck-bar hairline is a box shadow,
+  which forced colors removes, so a stuck bar gets a 1px inset outline instead.
+- `prefers-contrast: more` draws dividers, card borders, and popover borders in
+  the full text color. Your own `--lk-divider-color`, `--lk-card-border`, and
+  `--lk-popover-border` still win.
+- `print` makes `lk-progress`, `lk-dock`, sticky elements, and the centered
+  overlay static, shows the full content of `lk-scroll-area` and snap rows, and
+  keeps a card from splitting across pages.
+<!-- /shared:adaptation -->
+
 ## Browser Support
 
 Current Chrome, Firefox, and Safari can use the flex, grid, layer, and logical
@@ -318,10 +355,11 @@ npm pack layoutkit-css
 tar -tzf layoutkit-css-*.tgz
 ```
 
-Use pinned installs when you need reproducible builds:
+Use pinned installs when you need reproducible builds. Until 2.3.0 is on npm,
+install the tarball from the Install section. After it is published:
 
 ```bash
-npm install layoutkit-css@2.2.0
+npm install layoutkit-css@2.3.0
 ```
 
 ## Repository

@@ -1,4 +1,4 @@
-# Unreleased: reveal removed
+# 2.3.0: reveal removed
 
 `reveal` on `lk-box`, `lk-card`, and `lk-stack` no longer does anything. It
 faded a block in and slid it up as it scrolled into view. Content is now
@@ -196,7 +196,7 @@ These do nothing until you set the attribute.
 - `square="xs|sm|md|lg|xl"` on `lk-center` and `lk-box` (1.25rem, 1.75rem, 2.5rem, 4rem, 6rem).
 - `full-height="container"` and `lk-cover size="container"` use the query container (`100%`, then `100cqb`). A boolean `full-height` and a plain cover still use the viewport.
 - `adapt="scroll"` on `lk-row` is a horizontal snap scroller that becomes a column below 32rem.
-- `reveal` on `lk-box`, `lk-card`, and `lk-stack` faded in on `animation-timeline: view()`. It was removed after 2.2.0 and now does nothing; see "Unreleased: reveal removed" above.
+- `reveal` on `lk-box`, `lk-card`, and `lk-stack` faded in on `animation-timeline: view()`. It was removed in 2.3.0 and now does nothing; see "2.3.0: reveal removed" above.
 - `layout="compact"` sets `--lk-layout: compact`. Inside `@container style(--lk-layout: compact)`, rows become columns. Browsers without style queries ignore that at-rule.
 - Snap scrollers gain `::scroll-button()` and `::scroll-marker` where `selector(::scroll-button(inline-start))` matches. The buttons are named Previous and Next.
 - `lk-disclosure` animates its height where `interpolate-size: allow-keywords` exists. `animate="off"` skips it. Reduced motion skips it. Closed content stays closed.

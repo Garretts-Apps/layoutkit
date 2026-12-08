@@ -37,7 +37,7 @@
               <lk-row gap="2" align="center">
                 <lk-center class="mark" overlay="off" square="sm" aria-hidden="true">L</lk-center>
                 <span class="brand">LayoutKit</span>
-                <span class="badge">2.2.0</span>
+                <span class="badge">2.3.0</span>
               </lk-row>
             </a>
             <lk-spacer></lk-spacer>
@@ -275,19 +275,19 @@
           <section id="page" aria-labelledby="page-heading">
               <lk-stack gap="md">
                 <h2 id="page-heading">Step 8: Compose a page</h2>
-                <p class="measure muted"><code>fill</code> grows a wrapper that is itself a flex item. The landmark stays a native <code>main</code>.</p>
+                <p class="measure muted"><code>fill</code> grows a wrapper that is itself a flex item. The demo uses labeled regions so this page keeps one <code>main</code>. In your own page, use the native <code>header</code> and <code>main</code>.</p>
                 <div class="demo">
                   <lk-stack class="demo-page">
-                    <header>
+                    <div role="region" aria-label="Demo header">
                       <lk-spread padding="sm">
                         <a href="/">App</a>
                         <button type="button">Menu</button>
                       </lk-spread>
-                    </header>
+                    </div>
                     <lk-box fill>
-                      <main>
+                      <div role="region" aria-label="Demo content">
                         <lk-center overlay="off"><h2>Content</h2></lk-center>
-                      </main>
+                      </div>
                     </lk-box>
                   </lk-stack>
                 </div>
@@ -327,7 +327,7 @@
   <footer class="site-footer">
     <lk-box width="3xl" padding="8">
       <lk-stack gap="md">
-        <p>LayoutKit 2.2.0. Pure-CSS layout primitives. MIT.</p>
+        <p>LayoutKit 2.3.0. Pure-CSS layout primitives. MIT.</p>
         <lk-cluster gap="md">
           <a href="/docs">Docs</a>
           <a href="https://github.com/Garretts-Apps/layoutkit/blob/main/packages/layoutkit/MIGRATION.md">Migration</a>

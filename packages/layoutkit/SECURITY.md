@@ -24,10 +24,12 @@ and expected impact.
 
 ## Verifying the package
 
-Use a pinned version when installing:
+Use a pinned version when installing. 2.x is not on npm yet (the registry
+serves 1.3.2), so until 2.3.0 is published, install the tarball packed from
+this repository, as the README shows. After it is published:
 
 ```bash
-npm install layoutkit-css@2.2.0
+npm install layoutkit-css@2.3.0
 ```
 
 Inspect the package contents before use:

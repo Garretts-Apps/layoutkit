@@ -1,4 +1,5 @@
 import { spawnSync } from "node:child_process";
+import { gzipSync } from "node:zlib";
 import { readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 
@@ -102,6 +103,39 @@ const packageChangelog = readFileSync(join(pkgDir, "CHANGELOG.md"), "utf8");
 if (rootChangelog !== packageChangelog) fail("root CHANGELOG.md and packages/layoutkit/CHANGELOG.md must match");
 if (!packageChangelog.includes(`## ${version}`)) fail(`changelog must document ${version}`);
 
+// The two READMEs are written for different readers, so they are not copies.
+// Their shared facts are checked instead: marked blocks match exactly, and the
+// stylesheet size is the real size. Gzip is Node's default level, no filename.
+const rootReadme = readFileSync(join(root, "README.md"), "utf8");
+const packageReadme = readFileSync(join(pkgDir, "README.md"), "utf8");
+const sharedBlocks = (text) => new Map([...text.matchAll(/<!-- shared:([\w-]+) -->([\s\S]*?)<!-- \/shared:\1 -->/g)].map((m) => [m[1], m[2]]));
+const rootBlocks = sharedBlocks(rootReadme);
+const packageBlocks = sharedBlocks(packageReadme);
+for (const name of ["npm-status", "adaptation"]) {
+  if (!rootBlocks.has(name)) fail(`README.md must contain the shared:${name} block`);
+  if (!packageBlocks.has(name)) fail(`packages/layoutkit/README.md must contain the shared:${name} block`);
+  if (rootBlocks.get(name) !== packageBlocks.get(name)) fail(`shared:${name} block differs between README.md and packages/layoutkit/README.md`);
+}
+if (rootBlocks.size !== packageBlocks.size) fail("README.md and packages/layoutkit/README.md must share the same blocks");
+
+const cssBytes = Buffer.byteLength(css, "utf8");
+const cssGzip = gzipSync(css).length;
+const fmt = (n) => n.toLocaleString("en-US");
+const sizeSentence = `${fmt(cssBytes)} bytes (${fmt(cssGzip)} bytes gzipped)`;
+const flat = (text) => text.replace(/\s+/g, " ");
+for (const [label, text] of [
+  ["README.md", rootReadme],
+  ["packages/layoutkit/README.md", packageReadme],
+  ["CHANGELOG.md", packageChangelog.slice(0, packageChangelog.indexOf("\n## ", packageChangelog.indexOf(`## ${version}`) + 1))],
+]) {
+  if (!flat(text).includes(sizeSentence)) fail(`${label} must state the stylesheet size as ${sizeSentence}`);
+}
+for (const [label, path] of [["README.md", join(root, "README.md")], ["packages/layoutkit/README.md", join(pkgDir, "README.md")], ...["index.html", "docs.html", "install.html"].map((f) => [f, join(root, f)])]) {
+  for (const match of flat(readFileSync(path, "utf8")).matchAll(/\b(\d{2},\d{3}) bytes\b(?! gzipped)/g)) {
+    if (match[1] !== fmt(cssBytes)) fail(`${label} states ${match[1]} bytes; layoutkit.css is ${fmt(cssBytes)}`);
+  }
+}
+
 const cssExport = packageJson.exports?.["./layoutkit.css"];
 if (!cssExport || cssExport.default !== "./layoutkit.css" || cssExport.style !== "./layoutkit.css" || cssExport.types !== "./jsx.d.ts") {
   fail("exports['./layoutkit.css'] must type as jsx.d.ts and default to layoutkit.css");
@@ -134,6 +168,9 @@ if (!css.includes('lk-switcher[at="xs"]')) fail("switcher must expose an enumera
 if (!css.includes("min-inline-size: 0")) fail("scroll areas must be allowed to shrink");
 if (!css.includes("sibling-count()")) fail("switcher limit must use sibling-count where supported");
 if (css.includes("[reveal]") || css.includes("lk-reveal")) fail("reveal was removed after 2.2.0: content must not fade in on scroll");
+if (!css.includes("@media (forced-colors: active)")) fail("borders and the stuck cue must have a forced-colors rule");
+if (!css.includes("@media (prefers-contrast: more)")) fail("dividers and borders must have a prefers-contrast rule");
+if (!css.includes("@media print")) fail("sticky, fixed, and scrolling regions must have a print rule");
 if (!css.includes("interpolate-size: allow-keywords")) fail("disclosure animation must use interpolate-size");
 if (!packageChangelog.includes("## 2.0.0")) fail("changelog must document 2.0.0");
 if (!packageChangelog.includes("### Breaking changes")) fail("changelog must label breaking changes");
