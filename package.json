@@ -1,9 +1,12 @@
 {
   "name": "layoutkit-site",
-  "version": "0.1.0",
+  "version": "2.3.0",
   "private": true,
   "description": "layoutkit.dev — a static, no-framework docs site for the layoutkit-css stylesheet.",
   "license": "MIT",
+  "engines": {
+    "node": ">=22.12.0"
+  },
   "scripts": {
     "build": "node packages/layoutkit/gen.mjs",
     "check": "node scripts/check-package.mjs",

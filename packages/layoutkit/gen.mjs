@@ -333,7 +333,7 @@ rule('lk-divider[orientation="vertical"][thickness="medium"]', "border-inline-st
 rule('lk-divider[orientation="vertical"][thickness="thick"]', "border-inline-start-width: 4px;");
 // Color only, so thickness set above is preserved. currentColor follows the
 // page foreground on light and dark backgrounds.
-atSupports("(color: color-mix(in srgb, currentColor 20%, transparent))", "lk-divider", `border-block-start-color: ${DIVIDER_MIX}; border-inline-start-color: ${DIVIDER_MIX};`);
+atSupports("(color: color-mix(in srgb, currentColor 20%, transparent))", "lk-divider, lk-divider[orientation=\"vertical\"]", `border-block-start-color: ${DIVIDER_MIX}; border-inline-start-color: ${DIVIDER_MIX};`);
 
 section("Scroll-area — direction + enumerated max height");
 rule('lk-scroll-area[direction="vertical"]', "overflow-x: hidden; overflow-y: auto;");
@@ -1214,6 +1214,74 @@ lines(`
     position-try-fallbacks: flip-block;
     padding: var(--lk-space-sm);
   }
+}
+`);
+
+section("Adaptation — forced colors, higher contrast, and print");
+// :not(#lk-print) lifts specificity above the attribute rules earlier in the
+// file so one print block can undo them. No element has that id.
+lines(`
+@supports (color: color-mix(in srgb, currentColor 20%, transparent)) {
+  lk-progress { background: var(--lk-progress-color, var(--lk-divider-color, color-mix(in srgb, currentColor 20%, transparent))); }
+}
+@media (forced-colors: active) {
+  lk-divider, lk-divider[orientation="vertical"] { border-color: var(--lk-divider-color, GrayText); }
+  lk-card { border-color: var(--lk-card-border, CanvasText); }
+  lk-popover,
+  lk-disclosure[panel="overlay"] > details > :not(summary),
+  lk-disclosure[look="panel"] > details,
+  lk-disclosure[look="panel"] > details > :not(summary) { border-color: var(--lk-popover-border, CanvasText); }
+  lk-progress { background: var(--lk-progress-color, Highlight); }
+}
+@media (prefers-contrast: more) {
+  lk-divider, lk-divider[orientation="vertical"] { border-color: var(--lk-divider-color, currentColor); }
+  lk-card { border-color: var(--lk-card-border, currentColor); }
+  lk-popover,
+  lk-disclosure[panel="overlay"] > details > :not(summary),
+  lk-disclosure[look="panel"] > details,
+  lk-disclosure[look="panel"] > details > :not(summary) { border-color: var(--lk-popover-border, currentColor); }
+}
+@supports (container-type: scroll-state) {
+  @container lk-stuck scroll-state(stuck: block-start) {
+    @media (forced-colors: active) {
+      lk-box[stuck][sticky] > *,
+      lk-stack[stuck][sticky] > *,
+      lk-row[stuck][sticky] > *,
+      lk-sidebar[stuck][sticky] > * > * {
+        box-shadow: none;
+        outline: 1px solid CanvasText;
+        outline-offset: -1px;
+      }
+    }
+  }
+}
+@media print {
+  lk-progress:not(#lk-print),
+  lk-dock:not(#lk-print),
+  lk-center:not(#lk-print):not([overlay="off"]),
+  lk-box[sticky]:not(#lk-print),
+  lk-stack[sticky]:not(#lk-print),
+  lk-row[sticky]:not(#lk-print),
+  lk-sidebar[sticky]:not(#lk-print):not([side="end"]) > :first-child,
+  lk-sidebar[sticky]:not(#lk-print)[side="end"] > :last-child {
+    position: static;
+    inset: auto;
+  }
+  lk-sidebar[sticky]:not(#lk-print):not([side="end"]) > :first-child,
+  lk-sidebar[sticky]:not(#lk-print)[side="end"] > :last-child {
+    max-block-size: none;
+    overflow: visible;
+  }
+  lk-scroll-area:not(#lk-print),
+  lk-row[snap]:not(#lk-print) {
+    overflow: visible;
+    max-block-size: none;
+  }
+  lk-scroll-area[snap]:not(#lk-print):not([snap="off"]),
+  lk-row[snap]:not(#lk-print) {
+    flex-wrap: wrap;
+  }
+  lk-card:not(#lk-print) { break-inside: avoid; }
 }
 `);
 

@@ -1,7 +1,7 @@
 # layoutkit-css
 
-LayoutKit is one CSS file of layout tags for semantic HTML. The file is 84,385
-bytes (13,508 bytes gzipped). There is no runtime JavaScript and no build step
+LayoutKit is one CSS file of layout tags for semantic HTML. The file is 87,010
+bytes (13,807 bytes gzipped). There is no runtime JavaScript and no build step
 to use the file.
 
 `lk-stack`, `lk-row`, `lk-grid`, and `lk-center` name the layout so you are not
@@ -14,7 +14,7 @@ Use LayoutKit inside native semantic HTML.
 
 ## What LayoutKit Is
 
-- One CSS file. 84,385 bytes, 13,508 bytes gzipped.
+- One CSS file. 87,010 bytes, 13,807 bytes gzipped.
 - No runtime JavaScript.
 - No npm dependencies.
 - No custom element registration. The tags are unknown elements with a stylesheet.
@@ -46,10 +46,41 @@ overflow to `safe center` where that keyword exists. See `MIGRATION.md`.
 
 ## Install
 
-### npm
+<!-- shared:npm-status -->
+**2.x is not on npm yet.** The registry's latest release is 1.3.2. Versions
+1.4.0 through 2.3.0 live in this repository only, so `npm install layoutkit-css`
+and the unpkg and jsDelivr URLs still serve 1.3.2. Until the owner publishes
+2.3.0, take the stylesheet from this repository. Copy the file:
 
 ```bash
-npm install layoutkit-css
+curl -fsSLO https://raw.githubusercontent.com/Garretts-Apps/layoutkit/main/layoutkit.css
+```
+
+Or build the package from a clone and install the tarball. A plain git
+dependency does not work because the package sits in `packages/layoutkit`, not
+at the repository root:
+
+```bash
+git clone https://github.com/Garretts-Apps/layoutkit.git
+npm pack ./layoutkit/packages/layoutkit
+npm install ./layoutkit-css-2.3.0.tgz
+```
+
+After 2.3.0 is published, `npm install layoutkit-css@2.3.0` pins it.
+<!-- /shared:npm-status -->
+
+### Local Stylesheet
+
+Link your copy like any other stylesheet:
+
+```html
+<link rel="stylesheet" href="/css/layoutkit.css">
+```
+
+### npm and CDN (after 2.3.0 is published)
+
+```bash
+npm install layoutkit-css@2.3.0
 ```
 
 Import the stylesheet once at your application root or global CSS entry:
@@ -64,21 +95,11 @@ Some CSS bundlers also support:
 @import "layoutkit-css/layoutkit.css";
 ```
 
-### CDN
-
-Load the stylesheet early in the document `<head>`:
-
 ```html
 <link rel="stylesheet" href="https://unpkg.com/layoutkit-css/layoutkit.css">
 ```
 
-### Local Stylesheet
-
-You can vendor `layoutkit.css` and link it like any other stylesheet:
-
-```html
-<link rel="stylesheet" href="/css/layoutkit.css">
-```
+Until then `npm install layoutkit-css` and the CDN URL serve 1.3.2.
 
 ## CSS Loading
 
@@ -528,6 +549,23 @@ React-specific HTML prop typing still comes from your own React and
 `@types/react` setup. LayoutKit does not depend on React. The declarations only
 accept attributes the stylesheet implements.
 
+<!-- shared:adaptation -->
+## Forced Colors, Higher Contrast, And Print
+
+Three media rules sit inside `@layer layoutkit`. None of them changes the
+default look.
+
+- `forced-colors: active` maps dividers to `GrayText`, and card, popover,
+  and panel borders to `CanvasText`. The stuck-bar hairline is a box shadow,
+  which forced colors removes, so a stuck bar gets a 1px inset outline instead.
+- `prefers-contrast: more` draws dividers, card borders, and popover borders in
+  the full text color. Your own `--lk-divider-color`, `--lk-card-border`, and
+  `--lk-popover-border` still win.
+- `print` makes `lk-progress`, `lk-dock`, sticky elements, and the centered
+  overlay static, shows the full content of `lk-scroll-area` and snap rows, and
+  keeps a card from splitting across pages.
+<!-- /shared:adaptation -->
+
 ## Browser Support
 
 Current Chrome, Firefox, and Safari cover the flex, grid, cascade layer, logical
@@ -558,10 +596,11 @@ npm pack layoutkit-css
 tar -tzf layoutkit-css-*.tgz
 ```
 
-Use pinned installs when you need reproducible builds:
+Use pinned installs when you need reproducible builds. Until 2.3.0 is on npm,
+install the tarball from the Install section. After it is published:
 
 ```bash
-npm install layoutkit-css@2.2.0
+npm install layoutkit-css@2.3.0
 ```
 
 Review third-party packages before use.
@@ -570,7 +609,8 @@ Review third-party packages before use.
 
 The package follows semver. 2.0.0 changes several defaults. 2.1.0 does not.
 2.2.0 changes centered overflow to `safe center` where that keyword exists.
-`MIGRATION.md` lists the 2.0.0 changes, the 2.2.0 restore rule, and the CSS
+2.3.0 removes `reveal` and adds forced-colors, higher-contrast, and print
+rules. `MIGRATION.md` lists the 2.0.0 changes, the 2.2.0 restore rule, and the CSS
 that restores the 1.5.0 look.
 
 ## Contributing

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Docs — LayoutKit primitives, attributes, and 2.2 additions</title>
-  <meta name="description" content="LayoutKit 2.2.0 documentation: container-query layout, safe centering, reading order, and scroll-state sticky bars. No runtime.">
+  <meta name="description" content="LayoutKit 2.3.0 documentation: container-query layout, safe centering, reading order, and scroll-state sticky bars. No runtime.">
   <link rel="canonical" href="https://layoutkit.dev/docs">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <meta name="theme-color" content="#f3efe6" media="(prefers-color-scheme: light)">
@@ -37,7 +37,7 @@
               <lk-row gap="2" align="center">
                 <lk-center class="mark" overlay="off" square="sm" aria-hidden="true">L</lk-center>
                 <span class="brand">LayoutKit</span>
-                <span class="badge">2.2.0</span>
+                <span class="badge">2.3.0</span>
               </lk-row>
             </a>
             <lk-spacer></lk-spacer>
@@ -85,7 +85,7 @@
           <section aria-labelledby="docs-heading">
             <lk-stack gap="md">
               <h1 id="docs-heading" class="title">LayoutKit docs</h1>
-              <p class="lede">A pure-CSS layout vocabulary, 84,385 bytes. <code>lk-*</code> tags make layout intent visible. Native HTML carries the meaning. 2.2.0 keeps the 2.0 defaults, and centered overflow lines up at the start where <code>safe</code> exists. Types ship in <code>jsx.d.ts</code>.</p>
+              <p class="lede">A pure-CSS layout vocabulary, 87,010 bytes. <code>lk-*</code> tags make layout intent visible. Native HTML carries the meaning. 2.2.0 keeps the 2.0 defaults, and centered overflow lines up at the start where <code>safe</code> exists. Types ship in <code>jsx.d.ts</code>.</p>
               <p class="measure">Coming from 1.5? <a href="https://github.com/Garretts-Apps/layoutkit/blob/main/packages/layoutkit/MIGRATION.md">MIGRATION.md</a> lists every default that changed, including the restore snippet. The path in the repo is <code>packages/layoutkit/MIGRATION.md</code>.</p>
             </lk-stack>
           </section>
@@ -93,10 +93,10 @@
           <section id="install" aria-labelledby="install-heading">
             <lk-stack gap="md">
               <h2 id="install-heading">Install and load CSS</h2>
-              <p class="measure muted">Load LayoutKit in the document head, or import it from the root of a framework. If the file does not load, the tags render as plain unknown elements and no script fills in. The public registry’s latest is 1.3.2, from 5 July 2026. This site is the 2.2.0 file. A package CDN would still serve 1.3.2.</p>
+              <p class="measure muted">Load LayoutKit in the document head, or import it from the root of a framework. If the file does not load, the tags render as plain unknown elements and no script fills in. The public registry’s latest is 1.3.2, from 5 July 2026. This site is the 2.3.0 file. 2.x is not on npm yet, so a package CDN would still serve 1.3.2.</p>
               <figure class="code">
-                <figcaption class="code-label">npm</figcaption>
-                <pre><code>npm install layoutkit-css@2.2.0</code></pre>
+                <figcaption class="code-label">copy the file</figcaption>
+                <pre><code>curl -fsSLO https://raw.githubusercontent.com/Garretts-Apps/layoutkit/main/layoutkit.css</code></pre>
               </figure>
               <figure class="code">
                 <figcaption class="code-label">import</figcaption>
@@ -166,7 +166,7 @@
               <h2 id="primitives-heading">Primitives</h2>
               <div class="table-wrap" tabindex="0" role="region" aria-label="Layout primitives">
                 <table>
-                  <caption>Tags in layoutkit.css 2.2.0</caption>
+                  <caption>Tags in layoutkit.css 2.3.0</caption>
                   <thead>
                     <tr><th scope="col">Tag</th><th scope="col">Purpose</th><th scope="col">Common attributes</th></tr>
                   </thead>
@@ -228,7 +228,7 @@
                 </article>
                 <article>
                   <h3>On by default</h3>
-                  <p class="muted">Container queries, single-child centering, center overlay, a switcher limit of 4, fluid space, and horizontal snap. Turn one off with <code>container="off"</code>, <code>adapt="off"</code>, <code>overlay="off"</code>, <code>limit="off"</code>, or <code>snap="off"</code>. Subgrid, sticky, anchor, and reveal stay opt-in.</p>
+                  <p class="muted">Container queries, single-child centering, center overlay, a switcher limit of 4, fluid space, and horizontal snap. Turn one off with <code>container="off"</code>, <code>adapt="off"</code>, <code>overlay="off"</code>, <code>limit="off"</code>, or <code>snap="off"</code>. Subgrid, sticky, and anchor stay opt-in.</p>
                 </article>
               </lk-grid>
             </lk-stack>
@@ -650,7 +650,8 @@
                 <li><code>lk-scroll-area</code> does not create a tab stop. Set <code>tabindex="0"</code> and a name when the region itself must scroll from the keyboard. Without <code>direction</code>, both axes scroll. <code>direction="vertical"</code> clips inline overflow.</li>
                 <li><code>lk-menu</code> and <code>lk-disclosure</code> do not invent buttons. The invoker is the first child and must be a <code>button</code>, link, or <code>summary</code>.</li>
                 <li><code>lk-progress</code> is decorative. It does not replace a status message.</li>
-                <li>Reveal and disclosure motion are disabled under <code>prefers-reduced-motion</code>. Scroll buttons, where the browser provides them, do not replace keyboard scrolling.</li>
+                <li>Disclosure motion is disabled under <code>prefers-reduced-motion</code>. Scroll buttons, where the browser provides them, do not replace keyboard scrolling.</li>
+                <li>Forced colors: dividers use <code>GrayText</code>, card and popover borders use <code>CanvasText</code>, and a stuck bar gets an inset outline in place of its shadow hairline. <code>prefers-contrast: more</code> draws dividers and borders in the full text color. Print makes progress bars, docks, sticky elements, and the centered overlay static, shows all of a scroll area or snap row, and keeps a card on one page. Your own <code>--lk-divider-color</code>, <code>--lk-card-border</code>, and <code>--lk-popover-border</code> still win.</li>
               </ul>
             </lk-stack>
           </section>
@@ -732,7 +733,7 @@ tar -tzf layoutkit-css-*.tgz</code></pre>
   <footer class="site-footer">
     <lk-box width="3xl" padding="8">
       <lk-stack gap="md">
-        <p>LayoutKit 2.2.0. Pure-CSS layout primitives. MIT.</p>
+        <p>LayoutKit 2.3.0. Pure-CSS layout primitives. MIT.</p>
         <lk-cluster gap="md">
           <a href="/install">Install</a>
           <a href="https://github.com/Garretts-Apps/layoutkit/blob/main/packages/layoutkit/MIGRATION.md">Migration</a>

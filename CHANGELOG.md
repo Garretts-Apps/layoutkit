@@ -3,7 +3,17 @@
 All notable changes to `layoutkit-css` are documented here. This project
 follows [Semantic Versioning](https://semver.org/).
 
-## Unreleased
+## 2.3.0
+
+The stylesheet is 87,010 bytes (13,807 bytes gzipped). A feature is removed,
+so this is a minor release. 2.3.0 is not on npm yet; the registry serves 1.3.2.
+
+### Added
+
+- `@media (forced-colors: active)`. Dividers use `GrayText`. Card, popover, and panel borders use `CanvasText`. A stuck bar gets a 1px inset outline, because forced colors removes the box-shadow hairline.
+- `@media (prefers-contrast: more)`. Dividers, card borders, and popover borders use the full text color. `--lk-divider-color`, `--lk-card-border`, and `--lk-popover-border` still win.
+- `@media print`. `lk-progress`, `lk-dock`, sticky elements, and the centered overlay are static. `lk-scroll-area` and snap rows show all their content. `lk-card` does not split across pages.
+- `lk-progress` takes its default track color from `color-mix(in srgb, currentColor 20%, transparent)` where that exists, like dividers, and keeps `#e5e7eb` elsewhere.
 
 ### Changed
 
