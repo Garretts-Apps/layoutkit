@@ -281,23 +281,22 @@ test.describe("site walk", () => {
   test("every page, anchor, and asset", async ({ page, request }, info: TestInfo) => {
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.message));
+    // WebKit's console text for a blocked stylesheet names no source, so CSP
+    // violations are reported through the listener below instead.
+    const webkitStyleRefusal = /^Refused to apply a stylesheet because its hash, its nonce, or 'unsafe-inline'/;
     page.on("console", (msg) => {
-      if (msg.type() === "error") errors.push(msg.text());
+      if (msg.type() === "error" && !webkitStyleRefusal.test(msg.text())) errors.push(msg.text());
     });
-    // Name the source of any CSP violation; WebKit's console text alone doesn't.
     await page.addInitScript(() => {
       document.addEventListener("securitypolicyviolation", (e) => {
+        // In WebKit, page.screenshot() inserts and removes a `body {}` <style>
+        // from Playwright's isolated world to sync animations
+        // (inPagePrepareForScreenshots). That violation has no source file.
+        // The site's own markup and scripts always have one (script-src 'self',
+        // no eval), so only the harness's injection is skipped here.
+        if (!e.sourceFile && e.violatedDirective.startsWith("style-src")) return;
         console.error(`CSP ${e.violatedDirective} at ${location.pathname} source=${e.sourceFile}:${e.lineNumber} blocked=${e.blockedURI} sample=${e.sample}`);
       });
-      for (const name of ["appendChild", "insertBefore"] as const) {
-        const original = Node.prototype[name] as (...args: unknown[]) => Node;
-        (Node.prototype as unknown as Record<string, unknown>)[name] = function (this: Node, ...args: unknown[]) {
-          if (args[0] instanceof HTMLStyleElement) {
-            console.error(`STYLE-INSERT ${name} at ${location.pathname} text=${String(args[0].textContent).slice(0, 80)} stack=${new Error().stack}`);
-          }
-          return original.apply(this, args);
-        };
-      }
     });
 
     await page.goto(START);
