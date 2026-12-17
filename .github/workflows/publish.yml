@@ -1,22 +1,84 @@
 name: Publish to npm
 
 # Publishes packages/layoutkit (layoutkit-css) to the npm registry.
-# Trigger by creating a GitHub Release (tag like v1.0.0), or run manually.
+# Trigger by publishing a GitHub Release whose tag is v<package.json version>,
+# or run manually on main once that tag exists. Either way the commit must be
+# on main and the end-to-end suite must pass first.
 on:
   release:
     types: [published]
   workflow_dispatch:
 
-# Auth is via npm trusted publishing (OIDC), not registry secrets.
-# Requires this workflow to be registered as a trusted publisher for
-# layoutkit-css on npmjs.com (repo + workflow filename must match).
 permissions:
   contents: read
-  id-token: write # OIDC token npm exchanges for short-lived publish auth
+
+concurrency:
+  group: publish-npm
+  cancel-in-progress: false
 
 jobs:
-  publish:
+  guard:
     runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          fetch-depth: 0
+
+      # A release's ref is its tag, so "main only" means the tagged commit is
+      # on main. A manual run must start from main and its commit must carry
+      # the version tag.
+      - name: Commit is on main and the tag matches package.json
+        env:
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          VERSION=$(node -p "require('./packages/layoutkit/package.json').version")
+          ROOT_VERSION=$(node -p "require('./package.json').version")
+          if [ "$VERSION" != "$ROOT_VERSION" ]; then
+            echo "::error::packages/layoutkit is $VERSION but the root package.json is $ROOT_VERSION"
+            exit 1
+          fi
+          if [ "$EVENT" = "release" ]; then
+            TAG="$RELEASE_TAG"
+          else
+            if [ "$REF" != "refs/heads/main" ]; then
+              echo "::error::Manual publishing runs only on main, not $REF"
+              exit 1
+            fi
+            TAG="v$VERSION"
+            TAG_SHA=$(git rev-parse -q --verify "refs/tags/$TAG^{commit}" || true)
+            if [ "$TAG_SHA" != "$GITHUB_SHA" ]; then
+              echo "::error::Tag $TAG must exist and point at $GITHUB_SHA (it points at ${TAG_SHA:-nothing})"
+              exit 1
+            fi
+          fi
+          if [ "$TAG" != "v$VERSION" ]; then
+            echo "::error::Tag $TAG does not match v$VERSION from packages/layoutkit/package.json"
+            exit 1
+          fi
+          git fetch --no-tags origin main
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error::$GITHUB_SHA is not on main"
+            exit 1
+          fi
+          echo "Publishing layoutkit-css $VERSION from $GITHUB_SHA ($TAG)"
+
+  e2e:
+    needs: guard
+    permissions:
+      contents: read
+    uses: ./.github/workflows/e2e.yml
+
+  publish:
+    needs: [guard, e2e]
+    runs-on: ubuntu-latest
+    # Auth is via npm trusted publishing (OIDC), not registry secrets.
+    # Requires this workflow to be registered as a trusted publisher for
+    # layoutkit-css on npmjs.com (repo + workflow filename must match).
+    permissions:
+      contents: read
+      id-token: write # OIDC token npm exchanges for short-lived publish auth
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
@@ -36,9 +98,10 @@ jobs:
       - name: Generate stylesheet
         run: npm run build
 
-      # Fail early if the working tree drifted from the committed CSS.
-      - name: Verify generated CSS is committed
-        run: git diff --exit-code -- layoutkit.css packages/layoutkit/layoutkit.css
+      # Fail early if the working tree drifted from the committed generated
+      # files (both stylesheet copies and the Neovim attribute table).
+      - name: Verify generated files are committed
+        run: git diff --exit-code
 
       - name: Validate package
         run: npm run check
