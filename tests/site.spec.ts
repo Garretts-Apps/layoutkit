@@ -284,6 +284,12 @@ test.describe("site walk", () => {
     page.on("console", (msg) => {
       if (msg.type() === "error") errors.push(msg.text());
     });
+    // Name the source of any CSP violation; WebKit's console text alone doesn't.
+    await page.addInitScript(() => {
+      document.addEventListener("securitypolicyviolation", (e) => {
+        console.error(`CSP ${e.violatedDirective} at ${location.pathname} source=${e.sourceFile}:${e.lineNumber} blocked=${e.blockedURI} sample=${e.sample}`);
+      });
+    });
 
     await page.goto(START);
     const hrefs = new Set<string>();
