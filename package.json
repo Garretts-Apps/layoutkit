@@ -1,6 +1,6 @@
 {
   "name": "layoutkit-site",
-  "version": "2.3.0",
+  "version": "2.4.0",
   "private": true,
   "description": "layoutkit.dev — a static, no-framework docs site for the layoutkit-css stylesheet.",
   "license": "MIT",
