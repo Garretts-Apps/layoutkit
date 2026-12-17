@@ -289,6 +289,15 @@ test.describe("site walk", () => {
       document.addEventListener("securitypolicyviolation", (e) => {
         console.error(`CSP ${e.violatedDirective} at ${location.pathname} source=${e.sourceFile}:${e.lineNumber} blocked=${e.blockedURI} sample=${e.sample}`);
       });
+      for (const name of ["appendChild", "insertBefore"] as const) {
+        const original = Node.prototype[name] as (...args: unknown[]) => Node;
+        (Node.prototype as unknown as Record<string, unknown>)[name] = function (this: Node, ...args: unknown[]) {
+          if (args[0] instanceof HTMLStyleElement) {
+            console.error(`STYLE-INSERT ${name} at ${location.pathname} text=${String(args[0].textContent).slice(0, 80)} stack=${new Error().stack}`);
+          }
+          return original.apply(this, args);
+        };
+      }
     });
 
     await page.goto(START);
