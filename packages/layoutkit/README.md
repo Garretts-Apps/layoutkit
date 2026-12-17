@@ -221,6 +221,10 @@ an attribute of `lk-cover` itself.
 
 Switcher, sidebar, and grid set `container-type: inline-size` unless the
 attribute is `off`. Omitting `container` does not restore the 1.4 layout.
+Containment hides their content width, so inside a parent that sizes to its
+content (`lk-row`, `lk-center`, `lk-stack align="center"`, `lk-popover`, an
+inline-block) they take `--lk-container-fit` (20rem), capped at the parent's
+width. `MIGRATION.md` has the details.
 Without container-query support, the guarded rules are skipped. `subgrid`,
 `sticky`, and `anchor` are opt-in. `adapt` centering and horizontal
 `scroll-snap` are on unless set to `off`. `snap` on a row is still opt-in.
@@ -318,7 +322,7 @@ Centered empty state:
 
 ```html
 <section aria-labelledby="empty-heading">
-  <lk-center style="min-block-size: 20rem;">
+  <lk-center overlay="off" style="min-block-size: 20rem;">
     <lk-stack gap="sm" align="center">
       <h2 id="empty-heading">No results</h2>
       <p>Try changing the filters.</p>

@@ -233,6 +233,52 @@ const playground = readFileSync(join(root, "assets", "playground.js"), "utf8");
 for (const tag of cssTags) {
   if (!playground.includes(`"${tag}"`)) fail(`playground builders must include ${tag}`);
 }
+const setLiteral = (name) => playground.match(new RegExp(`${name} = new Set\\(\\[([\\s\\S]*?)\\]\\)`));
+const lkAttrList = setLiteral("SANITIZE_LK_ATTRS");
+const globalAttrList = setLiteral("SANITIZE_GLOBAL_ATTRS");
+if (!lkAttrList || !globalAttrList) fail("playground sanitizer must declare SANITIZE_LK_ATTRS and SANITIZE_GLOBAL_ATTRS");
+const sanitizerAttrs = new Set([lkAttrList, globalAttrList].flatMap((list) => (list ? [...list[1].matchAll(/"([^"]+)"/g)].map((m) => m[1]) : [])));
+for (const [tag, attrs] of cssAttrs) {
+  for (const attr of attrs) {
+    if (!sanitizerAttrs.has(attr)) fail(`playground sanitizer drops ${tag}[${attr}]; add it to SANITIZE_LK_ATTRS`);
+  }
+}
+
+// The Neovim plugin's snippet bodies may only use tags, attributes, and values
+// the stylesheet styles. attrs.lua itself is checked by gen.mjs --check.
+const nvim = readFileSync(join(root, "neovim-plugin", "lua", "layoutkit", "init.lua"), "utf8");
+if (!nvim.includes('require("layoutkit.attrs")')) fail("neovim plugin must complete from the generated attrs.lua");
+if (/\bprops\s*=\s*\{/.test(nvim)) fail("neovim plugin must not hand-list props; they come from attrs.lua");
+const cssValues = new Map();
+for (const match of css.matchAll(/(lk-[a-z0-9-]+)\[([a-z][\w-]*)="([^"]+)"\]/g)) {
+  const key = `${match[1]} ${match[2]}`;
+  if (!cssValues.has(key)) cssValues.set(key, new Set());
+  cssValues.get(key).add(match[3]);
+}
+const components = [...nvim.matchAll(/\["(lk-[a-z0-9-]+)"\]\s*=\s*\{[^{}]*?\bbody\s*=\s*(?:'([^']*)'|"((?:[^"\\]|\\.)*)")/g)];
+if (components.length < 10) fail(`neovim plugin: expected at least 10 snippet bodies, found ${components.length}`);
+for (const [, name, single, double] of components) {
+  const body = (single ?? double).replace(/\\"/g, '"');
+  if (!cssAttrs.has(name)) {
+    fail(`neovim plugin: ${name} is not a LayoutKit tag`);
+    continue;
+  }
+  const open = body.match(/^<([a-z0-9-]+)([^>]*)>/);
+  if (!open || open[1] !== name) fail(`neovim plugin: the ${name} snippet must open <${name}>`);
+  if (!new RegExp(`</${name}>$`).test(body)) fail(`neovim plugin: the ${name} snippet must close </${name}>`);
+  const attrText = open ? open[2] : "";
+  for (const attr of attrText.matchAll(/([a-z][\w-]*)(?:="([^"]*)")?/g)) {
+    const [, attrName, raw] = attr;
+    if (!cssAttrs.get(name).has(attrName)) {
+      fail(`neovim plugin: ${name} has no ${attrName} attribute`);
+      continue;
+    }
+    if (raw === undefined) continue;
+    const value = raw.replace(/^\$\{\d+:([^}]*)\}$/, "$1");
+    const allowed = cssValues.get(`${name} ${attrName}`);
+    if (allowed && !allowed.has(value)) fail(`neovim plugin: ${name} ${attrName}="${value}" is not a styled value (${[...allowed].join(", ")})`);
+  }
+}
 
 if (errors.length) {
   console.error(errors.map((error) => `- ${error}`).join("\n"));

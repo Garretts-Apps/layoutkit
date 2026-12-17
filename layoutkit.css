@@ -16,6 +16,7 @@
  *   --lk-switch-at, --lk-sidebar-width, --lk-sidebar-content-min, --lk-sticky-top,
  *   --lk-snap-gap, --lk-pad, --lk-anchor, --lk-progress-color, --lk-popover-bg, --lk-popover-fg,
  *   --lk-space-fluid-*, --lk-overlay-inset, --lk-overlay-z, --lk-frame-size, --lk-frame-gutter,
+ *   --lk-container-fit,
  *   --lk-base, --lk-hue, --lk-complement, --lk-tetrad, --lk-tetrad-2, --lk-tint, --lk-shade.
  */
 @property --lk-hue {
@@ -928,6 +929,13 @@
       container-type: inline-size;
       container-name: lk-grid;
     }
+    :where(lk-switcher:not([container="off"]), lk-sidebar:not([container="off"]), lk-grid:not([container="off"])) {
+      contain-intrinsic-inline-size: var(--lk-container-fit, 20rem);
+    }
+    :where(lk-row, lk-spread, lk-cluster, lk-center, lk-stack, lk-popover) > :where(lk-switcher, lk-sidebar, lk-grid):not([container="off"]) {
+      max-inline-size: 100%;
+      min-inline-size: 0;
+    }
     lk-switcher[at="flex"]:not([container="off"]) > * {
       flex-basis: calc((var(--lk-switch-at, 30rem) - 100cqi) * 999);
     }
@@ -1000,7 +1008,7 @@
   lk-switcher:not([limit="off"]):not([limit="2"]):not([limit="3"]):not([limit="5"]):not([limit="6"]) > :nth-last-child(n + 5) ~ * { flex-basis: 100%; }
   lk-switcher[limit="off"] { --lk-limit: 999; }
   @supports (flex-basis: calc(sibling-count() * 1%)) {
-    lk-switcher:not([limit="off"]) > * {
+    lk-switcher:not([limit="off"]):not([at="flex"]) > * {
       flex-basis: calc(max(0, sibling-count() - var(--lk-limit, 4)) * 100%);
     }
   }
@@ -1254,8 +1262,11 @@
     block-size: 0.25rem;
     inline-size: 100%;
     margin: 0;
-    transform-origin: inline-start;
+    transform-origin: left;
     background: var(--lk-progress-color, var(--lk-divider-color, #e5e7eb));
+  }
+  lk-progress:dir(rtl) {
+    transform-origin: right;
   }
   @supports (animation-timeline: scroll(root)) {
     lk-progress,
@@ -1440,8 +1451,6 @@
   lk-switcher[container="off"],
   lk-sidebar[container="off"],
   lk-grid[container="off"] { container-type: normal; container-name: none; }
-  lk-row[adapt="off"],
-  lk-stack[adapt="off"] { justify-content: flex-start; }
   lk-scroll-area[snap="off"] { scroll-snap-type: none; }
   lk-box[sticky],
   lk-stack[sticky],
@@ -1503,6 +1512,16 @@
     lk-scroll-area[snap]:not([snap="off"])::scroll-button(inline-end),
     lk-scroll-area[direction="horizontal"]:not([snap="off"])::scroll-button(inline-end) {
       content: "›" / "Next";
+    }
+    lk-row[snap]:dir(rtl)::scroll-button(inline-start),
+    lk-scroll-area[snap]:not([snap="off"]):dir(rtl)::scroll-button(inline-start),
+    lk-scroll-area[direction="horizontal"]:not([snap="off"]):dir(rtl)::scroll-button(inline-start) {
+      content: "›" / "Previous";
+    }
+    lk-row[snap]:dir(rtl)::scroll-button(inline-end),
+    lk-scroll-area[snap]:not([snap="off"]):dir(rtl)::scroll-button(inline-end),
+    lk-scroll-area[direction="horizontal"]:not([snap="off"]):dir(rtl)::scroll-button(inline-end) {
+      content: "‹" / "Next";
     }
     lk-row[snap]::scroll-marker,
     lk-scroll-area[snap]:not([snap="off"])::scroll-marker,
@@ -1787,6 +1806,7 @@
   lk-box[pattern="checker"] { background-image: repeating-conic-gradient(#d4d4d8 0% 25%, transparent 0% 50%); background-size: 1rem 1rem; }
   lk-box[pattern="dots"] { background-image: radial-gradient(circle, #71717a 1px, transparent 1.5px); background-size: 1rem 1rem; }
   lk-box[pattern="grid"] { background-image: repeating-linear-gradient(to right, #71717a 0 1px, transparent 1px 1.5rem), repeating-linear-gradient(to bottom, #71717a 0 1px, transparent 1px 1.5rem); }
+  lk-box[pattern="grid"]:dir(rtl) { background-image: repeating-linear-gradient(to left, #71717a 0 1px, transparent 1px 1.5rem), repeating-linear-gradient(to bottom, #71717a 0 1px, transparent 1px 1.5rem); }
   @supports (color: color-mix(in srgb, currentColor 20%, transparent)) {
     lk-box[pattern="checker"] { background-image: repeating-conic-gradient(color-mix(in srgb, currentColor 16%, transparent) 0% 25%, transparent 0% 50%); }
   }
@@ -1794,7 +1814,10 @@
     lk-box[pattern="dots"] { background-image: radial-gradient(circle, color-mix(in srgb, currentColor 45%, transparent) 1px, transparent 1.5px); }
   }
   @supports (color: color-mix(in srgb, currentColor 20%, transparent)) {
-    lk-box[pattern="grid"] { background-image: repeating-linear-gradient(to inline-end, color-mix(in srgb, currentColor 28%, transparent) 0 1px, transparent 1px 1.5rem), repeating-linear-gradient(to block-end, color-mix(in srgb, currentColor 28%, transparent) 0 1px, transparent 1px 1.5rem); }
+    lk-box[pattern="grid"] { background-image: repeating-linear-gradient(to right, color-mix(in srgb, currentColor 28%, transparent) 0 1px, transparent 1px 1.5rem), repeating-linear-gradient(to bottom, color-mix(in srgb, currentColor 28%, transparent) 0 1px, transparent 1px 1.5rem); }
+  }
+  @supports (color: color-mix(in srgb, currentColor 20%, transparent)) {
+    lk-box[pattern="grid"]:dir(rtl) { background-image: repeating-linear-gradient(to left, color-mix(in srgb, currentColor 28%, transparent) 0 1px, transparent 1px 1.5rem), repeating-linear-gradient(to bottom, color-mix(in srgb, currentColor 28%, transparent) 0 1px, transparent 1px 1.5rem); }
   }
   lk-box[blend="color"] { background-blend-mode: color; }
   lk-box[blend="saturation"] { background-blend-mode: saturation; }
