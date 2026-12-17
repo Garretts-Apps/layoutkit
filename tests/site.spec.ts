@@ -530,6 +530,30 @@ test.describe("playground sanitize()", () => {
     }
   });
 
+  test("keeps only allowlisted tags and attributes", async ({ page }) => {
+    await page.goto("/playground");
+    const cases: [string, string][] = [
+      ['<svg><animate attributeName="href" to="javascript:alert(1)"/><a><text>x</text></a></svg>', ""],
+      ['<svg><set attributeName="onload" to="alert(1)"/></svg>', ""],
+      ['<math><mi xlink:href="javascript:alert(1)">x</mi></math>', ""],
+      ['<a xlink:href="javascript:alert(1)" href="data:text/html,x">x</a>', "<a>x</a>"],
+      ['<a href="vbscript:x">x</a><a href="/docs">ok</a>', '<a>x</a><a href="/docs">ok</a>'],
+      ['<button formaction="javascript:alert(1)" popovertarget="m">b</button>', '<button popovertarget="m">b</button>'],
+      ['<p style="color:red" class="c">t</p>', '<p class="c">t</p>'],
+      ['<iframe srcdoc="<script>alert(1)</script>"></iframe><template><p>x</p></template>', ""],
+      ['<lk-row gap="sm" onclick="x" is="y" slot="z"><span>a</span></lk-row>', '<lk-row gap="sm"><span>a</span></lk-row>'],
+    ];
+    for (const [input, expected] of cases) {
+      const out = await page.evaluate((html) => {
+        const el = document.getElementById("pg-input") as HTMLTextAreaElement;
+        el.value = html;
+        el.dispatchEvent(new Event("input"));
+        return document.getElementById("pg-preview")!.innerHTML;
+      }, input);
+      expect(out, input).toBe(expected);
+    }
+  });
+
   test("still renders real LayoutKit markup unchanged", async ({ page }) => {
     await page.goto("/playground");
     const input = page.locator("#pg-input");
@@ -537,5 +561,53 @@ test.describe("playground sanitize()", () => {
     await input.fill('<lk-stack gap="md"><p>Hello</p></lk-stack>');
     await input.dispatchEvent("input");
     await expect(preview.locator("lk-stack p")).toHaveText("Hello");
+  });
+});
+
+test.describe("playground under the production CSP", () => {
+  test("serve.mjs sends the vercel.json policy", async ({ request }) => {
+    const response = await request.get("/playground");
+    expect(response.headers()["content-security-policy"]).toContain("style-src 'self'");
+  });
+
+  test("no preset trips the Content-Security-Policy", async ({ page }) => {
+    await page.addInitScript(() => {
+      (window as unknown as { __csp: string[] }).__csp = [];
+      document.addEventListener("securitypolicyviolation", (event) => {
+        (window as unknown as { __csp: string[] }).__csp.push(`${event.violatedDirective} ${event.sample || event.blockedURI}`);
+      });
+    });
+    const consoleErrors: string[] = [];
+    page.on("console", (msg) => {
+      if (msg.type() === "error" && /Content Security Policy/i.test(msg.text())) consoleErrors.push(msg.text());
+    });
+    await page.goto("/playground");
+    const presets = page.locator("#pg-presets button");
+    const count = await presets.count();
+    expect(count).toBeGreaterThan(0);
+    for (let i = 0; i < count; i++) {
+      await presets.nth(i).click();
+      // Violations are reported asynchronously.
+      await page.waitForTimeout(50);
+    }
+    const violations = await page.evaluate(() => (window as unknown as { __csp: string[] }).__csp);
+    expect(violations).toEqual([]);
+    expect(consoleErrors).toEqual([]);
+  });
+
+  test("every preset survives sanitize() unchanged", async ({ page }) => {
+    await page.goto("/playground");
+    const presets = page.locator("#pg-presets button");
+    const count = await presets.count();
+    for (let i = 0; i < count; i++) {
+      await presets.nth(i).click();
+      const [raw, rendered] = await page.evaluate(() => {
+        const input = document.getElementById("pg-input") as HTMLTextAreaElement;
+        const t = document.createElement("template");
+        t.innerHTML = input.value;
+        return [t.innerHTML, document.getElementById("pg-preview")!.innerHTML];
+      });
+      expect(rendered, await presets.nth(i).textContent() || String(i)).toBe(raw);
+    }
   });
 });

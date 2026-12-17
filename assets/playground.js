@@ -344,45 +344,115 @@
 
   const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
-  // Allowlist-based sanitizer for the live preview's innerHTML. Parses into
-  // an inert <template> (its content is an inactive DocumentFragment: no
-  // scripts run and no resources load while we walk it, unlike a detached
-  // <div>), then strips every tag that can execute or embed content, every
-  // "on*" event-handler attribute regardless of quoting, and javascript:
-  // URLs in URL-bearing attributes.
+  // Allowlist sanitizer for the live preview's innerHTML. Parses into an
+  // inert <template> (its content is an inactive DocumentFragment: no scripts
+  // run and no resources load while we walk it), then keeps only the tags and
+  // attributes named below. Everything else is removed: an element that is not
+  // on the list goes with its contents (script, style, svg, math, iframe,
+  // template, ...), and an attribute that is not on the list is dropped (every
+  // on* handler, style, srcdoc, xlink:href, ...). URL attributes keep relative
+  // URLs and http, https, mailto, and tel only.
   //
   // This is defense in depth, not the primary defense: the page's CSP
-  // (script-src 'self', no 'unsafe-inline') is what actually stops an
-  // inline handler from running if one slipped through. Don't rely on this
-  // function alone, and don't rely on the CSP alone either — keep both.
-  const SANITIZE_DROP_TAGS = new Set(["script", "style", "iframe", "frame", "object", "embed", "base", "meta", "link"]);
-  const SANITIZE_URL_ATTRS = new Set(["href", "src", "xlink:href", "action", "formaction", "srcdoc"]);
+  // (script-src 'self', style-src 'self') is what stops an inline handler or
+  // inline style from applying if one slipped through. Keep both.
+  const SANITIZE_TAGS = new Set([
+    "a", "abbr", "address", "article", "aside", "b", "bdi", "bdo", "blockquote", "br", "button", "caption",
+    "cite", "code", "col", "colgroup", "data", "dd", "del", "details", "dfn", "div", "dl", "dt", "em",
+    "fieldset", "figcaption", "figure", "footer", "form", "h1", "h2", "h3", "h4", "h5", "h6", "header",
+    "hgroup", "hr", "i", "img", "input", "ins", "kbd", "label", "legend", "li", "main", "mark", "menu",
+    "meter", "nav", "ol", "optgroup", "option", "output", "p", "pre", "progress", "q", "s", "samp",
+    "search", "section", "select", "small", "span", "strong", "sub", "summary", "sup", "table", "tbody",
+    "td", "textarea", "tfoot", "th", "thead", "time", "tr", "u", "ul", "var", "wbr",
+    ...Object.keys(BUILDERS),
+  ]);
+  const SANITIZE_GLOBAL_ATTRS = new Set([
+    "class", "id", "role", "title", "lang", "dir", "hidden", "tabindex", "translate", "inert",
+    "popover", "lk-text", "lk-weight", "spot",
+  ]);
+  // Every attribute layoutkit.css reads. check-package keeps this in step.
+  const SANITIZE_LK_ATTRS = new Set([
+    "adapt", "align", "anchor", "animate", "at", "bands", "blend", "border", "center", "col-gap", "cols",
+    "container", "cue", "direction", "fill", "flow", "full-height", "gap", "horizontal", "inline", "justify",
+    "layout", "limit", "look", "mark", "match", "max-h", "min", "orientation", "overlay", "padding", "panel",
+    "pattern", "place", "place-items", "radius", "ratio", "reading", "responsive", "reveal", "reverse",
+    "row-gap", "rows", "scope", "side", "size", "slide", "snap", "square", "sticky", "stuck", "subgrid",
+    "surface", "thickness", "vertical", "width", "wrap",
+  ]);
+  const SANITIZE_TAG_ATTRS = {
+    a: ["href", "rel", "hreflang", "type"],
+    img: ["src", "alt", "width", "height", "loading", "decoding"],
+    form: ["action", "method"],
+    button: ["type", "name", "value", "disabled", "popovertarget", "popovertargetaction", "interestfor", "commandfor", "command"],
+    input: ["type", "name", "value", "placeholder", "autocomplete", "required", "disabled", "checked", "readonly", "min", "max", "step", "size", "maxlength", "minlength", "list"],
+    textarea: ["name", "placeholder", "autocomplete", "required", "disabled", "readonly", "rows", "cols", "maxlength", "minlength"],
+    select: ["name", "autocomplete", "required", "disabled", "multiple", "size"],
+    option: ["value", "selected", "disabled", "label"],
+    optgroup: ["label", "disabled"],
+    label: ["for"],
+    output: ["for", "name"],
+    fieldset: ["name", "disabled"],
+    details: ["open", "name"],
+    ol: ["start", "reversed", "type"],
+    li: ["value"],
+    td: ["colspan", "rowspan", "headers"],
+    th: ["colspan", "rowspan", "headers", "scope", "abbr"],
+    col: ["span"],
+    colgroup: ["span"],
+    time: ["datetime"],
+    data: ["value"],
+    del: ["cite", "datetime"],
+    ins: ["cite", "datetime"],
+    blockquote: ["cite"],
+    q: ["cite"],
+    meter: ["value", "min", "max", "low", "high", "optimum"],
+    progress: ["value", "max"],
+  };
+  const SANITIZE_URL_ATTRS = new Set(["href", "src", "action", "cite"]);
+  const safeUrl = (value) => {
+    const url = value.replace(/[\u0000-\u0020\u007f-\u009f]/g, "");
+    const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(url);
+    return !scheme || ["http", "https", "mailto", "tel"].includes(scheme[1].toLowerCase());
+  };
+  const allowedAttr = (tag, name) =>
+    SANITIZE_GLOBAL_ATTRS.has(name) ||
+    name.startsWith("aria-") ||
+    (/^data-[a-z0-9-]+$/.test(name)) ||
+    (tag.startsWith("lk-") && SANITIZE_LK_ATTRS.has(name)) ||
+    (SANITIZE_TAG_ATTRS[tag] || []).includes(name);
+  // The output is a fresh tree built from the allowlist, not the parsed tree
+  // with parts removed, so nothing the parser attached survives (an element's
+  // `is` value, for one, is serialized even after its attribute is removed).
   function sanitize(html) {
     const template = document.createElement("template");
     template.innerHTML = html;
-    const strip = (root) => {
-      for (const node of Array.from(root.childNodes)) {
-        if (node.nodeType !== Node.ELEMENT_NODE) continue;
-        if (SANITIZE_DROP_TAGS.has(node.tagName.toLowerCase())) {
-          node.remove();
+    const doc = template.content.ownerDocument;
+    const clean = doc.createDocumentFragment();
+    const copy = (from, to) => {
+      for (const node of Array.from(from.childNodes)) {
+        if (node.nodeType === Node.TEXT_NODE) {
+          to.appendChild(doc.createTextNode(node.data));
           continue;
         }
+        if (node.nodeType !== Node.ELEMENT_NODE) continue;
+        // HTML elements only: an SVG or MathML <a> or <title> has a namespace.
+        const tag = node.localName;
+        if (node.namespaceURI !== "http://www.w3.org/1999/xhtml" || !SANITIZE_TAGS.has(tag)) continue;
+        const el = doc.createElement(tag);
         for (const attr of Array.from(node.attributes)) {
           const name = attr.name.toLowerCase();
-          if (name.startsWith("on")) {
-            node.removeAttribute(attr.name);
-            continue;
-          }
-          if (SANITIZE_URL_ATTRS.has(name)) {
-            const value = attr.value.replace(/[\u0000- ]/g, "").toLowerCase();
-            if (value.startsWith("javascript:")) node.removeAttribute(attr.name);
-          }
+          if (!allowedAttr(tag, name)) continue;
+          if (SANITIZE_URL_ATTRS.has(name) && !safeUrl(attr.value)) continue;
+          el.setAttribute(name, attr.value);
         }
-        strip(node);
+        copy(node, el);
+        to.appendChild(el);
       }
     };
-    strip(template.content);
-    return template.innerHTML;
+    copy(template.content, clean);
+    const out = document.createElement("template");
+    out.content.appendChild(clean);
+    return out.innerHTML;
   }
 
   // Assign each element a class name. Same tag + same declarations share a
@@ -462,7 +532,7 @@
     { label: "Sidebar", code: '<lk-sidebar gap="md">\n  <nav aria-label="Sections">\n    <lk-stack gap="xs">\n      <a href="/docs">Docs</a>\n      <a href="/install">Install</a>\n    </lk-stack>\n  </nav>\n  <article>\n    <h2>Sidebar</h2>\n    <p>The side wraps when the content needs the width.</p>\n  </article>\n</lk-sidebar>' },
     { label: "Empty state", code: '<section aria-labelledby="empty-heading">\n  <lk-center full-height overlay="off">\n    <lk-stack gap="sm" align="center">\n      <h2 id="empty-heading">No results</h2>\n      <p>Try changing the filters.</p>\n      <button type="button">Reset filters</button>\n    </lk-stack>\n  </lk-center>\n</section>' },
     { label: "Form", code: '<form action="#pg-preview">\n  <lk-stack gap="md">\n    <label>\n      Display name\n      <input name="name" autocomplete="name">\n    </label>\n    <lk-row gap="sm" wrap>\n      <button type="button">Save</button>\n      <a href="#pg-preview">Cancel</a>\n    </lk-row>\n  </lk-stack>\n</form>' },
-    { label: "Page", code: '<lk-stack style="min-block-size: 16rem;">\n  <div role="region" aria-label="Demo header">\n    <lk-spread padding="md" align="center">\n      <a href="/">Acme</a>\n      <nav aria-label="Demo primary"><lk-row gap="sm"><a href="/docs">Docs</a><a href="#pg-preview">Pricing</a></lk-row></nav>\n    </lk-spread>\n  </div>\n  <lk-box fill padding="lg">\n    <div role="region" aria-label="Demo content"><lk-center overlay="off"><h1>Dashboard</h1></lk-center></div>\n  </lk-box>\n</lk-stack>' },
+    { label: "Page", code: '<lk-stack class="pg-page">\n  <div role="region" aria-label="Demo header">\n    <lk-spread padding="md" align="center">\n      <a href="/">Acme</a>\n      <nav aria-label="Demo primary"><lk-row gap="sm"><a href="/docs">Docs</a><a href="#pg-preview">Pricing</a></lk-row></nav>\n    </lk-spread>\n  </div>\n  <lk-box fill padding="lg">\n    <div role="region" aria-label="Demo content"><lk-center overlay="off"><h1>Dashboard</h1></lk-center></div>\n  </lk-box>\n</lk-stack>' },
     { label: "Grid", code: '<section aria-labelledby="projects-heading">\n  <lk-stack gap="md">\n    <h2 id="projects-heading">Projects</h2>\n    <lk-grid cols="3" gap="lg" responsive>\n      <article><h3>Website</h3><p>Updated today</p></article>\n      <article><h3>Docs</h3><p>Ready for review</p></article>\n      <article><h3>API</h3><p>Stable</p></article>\n    </lk-grid>\n  </lk-stack>\n</section>' },
     { label: "Snap", code: '<section aria-labelledby="slides-heading">\n  <lk-stack gap="sm">\n    <h2 id="slides-heading">Highlights</h2>\n    <lk-row snap slide="peek" tabindex="0" aria-label="Highlights">\n      <article><h3>One</h3><p>First slide</p></article>\n      <article><h3>Two</h3><p>Second slide</p></article>\n      <article><h3>Three</h3><p>Third slide</p></article>\n    </lk-row>\n  </lk-stack>\n</section>' },
     { label: "Menu", code: '<lk-menu anchor>\n  <button type="button" popovertarget="demo-menu">Menu</button>\n  <lk-popover id="demo-menu" popover>\n    <nav aria-label="Demo">\n      <lk-stack gap="xs">\n        <a href="/docs">Docs</a>\n        <a href="/install">Install</a>\n      </lk-stack>\n    </nav>\n  </lk-popover>\n</lk-menu>' },
