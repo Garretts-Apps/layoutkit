@@ -323,7 +323,7 @@ test.describe("site walk", () => {
       await page.goto(pathname);
       await page.waitForLoadState("networkidle");
       const name = (pathname === "/" ? "home" : pathname.replace(/^\//, "").replace(/\.html$/, "")) || "page";
-      await page.screenshot({ path: path.join(dir, `${name}.png`), fullPage: true, scale: "css" });
+      await page.screenshot({ path: path.join(dir, `${name}.png`), fullPage: true, scale: "css", caret: "initial" });
 
       const laidOut = await scrollAudit(page);
       expect(laidOut, pathname).toEqual([]);
