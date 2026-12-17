@@ -44,19 +44,25 @@ require("layoutkit").setup()
 |---------|-----------|
 | `lkstack` | `<lk-stack>` |
 | `lkrow` | `<lk-row>` |
-| `lkcenter` | `<lk-center>` |
+| `lkcenter` | `<lk-center overlay="off">` |
 | `lkbox` | `<lk-box>` |
 | `lkgrid` | `<lk-grid>` |
 | `lkspread` | `<lk-spread>` |
 | `lkspacer` | `<lk-spacer>` |
 | `lkdivider` | `<lk-divider>` |
-| `lkaspect` | `<lk-aspect>` |
+| `lkaspect` | `<lk-aspect-ratio>` |
 | `lkscroll` | `<lk-scroll-area>` |
 
 ### Completions (requires nvim-cmp)
 
 - LayoutKit tag names after `<`
-- Gap/padding size values after `"`
+- The attributes LayoutKit styles on that tag, inside an `lk-*` tag
+- The values an attribute accepts, after `attr="`
+
+The tag, attribute, and value lists are in `lua/layoutkit/attrs.lua`.
+`packages/layoutkit/gen.mjs` writes that file from `layoutkit.css`, so the
+plugin offers what the stylesheet styles and nothing else. Do not edit it by
+hand; run `npm run build`.
 
 ### Commands
 

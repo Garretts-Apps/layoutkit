@@ -1,7 +1,7 @@
 # layoutkit-css
 
-LayoutKit is one CSS file of layout tags for semantic HTML. The file is 87,010
-bytes (13,807 bytes gzipped). There is no runtime JavaScript and no build step
+LayoutKit is one CSS file of layout tags for semantic HTML. The file is 88,664
+bytes (13,953 bytes gzipped). There is no runtime JavaScript and no build step
 to use the file.
 
 `lk-stack`, `lk-row`, `lk-grid`, and `lk-center` name the layout so you are not
@@ -14,7 +14,7 @@ Use LayoutKit inside native semantic HTML.
 
 ## What LayoutKit Is
 
-- One CSS file. 87,010 bytes, 13,807 bytes gzipped.
+- One CSS file. 88,664 bytes, 13,953 bytes gzipped.
 - No runtime JavaScript.
 - No npm dependencies.
 - No custom element registration. The tags are unknown elements with a stylesheet.
@@ -48,9 +48,9 @@ overflow to `safe center` where that keyword exists. See `MIGRATION.md`.
 
 <!-- shared:npm-status -->
 **2.x is not on npm yet.** The registry's latest release is 1.3.2. Versions
-1.4.0 through 2.3.0 live in this repository only, so `npm install layoutkit-css`
+1.4.0 through 2.4.0 live in this repository only, so `npm install layoutkit-css`
 and the unpkg and jsDelivr URLs still serve 1.3.2. Until the owner publishes
-2.3.0, take the stylesheet from this repository. Copy the file:
+2.4.0, take the stylesheet from this repository. Copy the file:
 
 ```bash
 curl -fsSLO https://raw.githubusercontent.com/Garretts-Apps/layoutkit/main/layoutkit.css
@@ -63,10 +63,10 @@ at the repository root:
 ```bash
 git clone https://github.com/Garretts-Apps/layoutkit.git
 npm pack ./layoutkit/packages/layoutkit
-npm install ./layoutkit-css-2.3.0.tgz
+npm install ./layoutkit-css-2.4.0.tgz
 ```
 
-After 2.3.0 is published, `npm install layoutkit-css@2.3.0` pins it.
+After 2.4.0 is published, `npm install layoutkit-css@2.4.0` pins it.
 <!-- /shared:npm-status -->
 
 ### Local Stylesheet
@@ -77,10 +77,10 @@ Link your copy like any other stylesheet:
 <link rel="stylesheet" href="/css/layoutkit.css">
 ```
 
-### npm and CDN (after 2.3.0 is published)
+### npm and CDN (after 2.4.0 is published)
 
 ```bash
-npm install layoutkit-css@2.3.0
+npm install layoutkit-css@2.4.0
 ```
 
 Import the stylesheet once at your application root or global CSS entry:
@@ -221,6 +221,10 @@ an attribute of `lk-cover` itself.
 
 Switcher, sidebar, and grid set `container-type: inline-size` unless the
 attribute is `off`. Omitting `container` does not restore the 1.4 layout.
+Containment hides their content width, so inside a parent that sizes to its
+content (`lk-row`, `lk-center`, `lk-stack align="center"`, `lk-popover`, an
+inline-block) they take `--lk-container-fit` (20rem), capped at the parent's
+width. `MIGRATION.md` has the details.
 Without container-query support, the guarded rules are skipped. `subgrid`,
 `sticky`, and `anchor` are opt-in. `adapt` centering and horizontal
 `scroll-snap` are on unless set to `off`. `snap` on a row is still opt-in.
@@ -318,7 +322,7 @@ Centered empty state:
 
 ```html
 <section aria-labelledby="empty-heading">
-  <lk-center style="min-block-size: 20rem;">
+  <lk-center overlay="off" style="min-block-size: 20rem;">
     <lk-stack gap="sm" align="center">
       <h2 id="empty-heading">No results</h2>
       <p>Try changing the filters.</p>
@@ -596,11 +600,11 @@ npm pack layoutkit-css
 tar -tzf layoutkit-css-*.tgz
 ```
 
-Use pinned installs when you need reproducible builds. Until 2.3.0 is on npm,
+Use pinned installs when you need reproducible builds. Until 2.4.0 is on npm,
 install the tarball from the Install section. After it is published:
 
 ```bash
-npm install layoutkit-css@2.3.0
+npm install layoutkit-css@2.4.0
 ```
 
 Review third-party packages before use.
@@ -610,7 +614,8 @@ Review third-party packages before use.
 The package follows semver. 2.0.0 changes several defaults. 2.1.0 does not.
 2.2.0 changes centered overflow to `safe center` where that keyword exists.
 2.3.0 removes `reveal` and adds forced-colors, higher-contrast, and print
-rules. `MIGRATION.md` lists the 2.0.0 changes, the 2.2.0 restore rule, and the CSS
+rules. 2.4.0 fixes containers inside shrink-to-fit parents and
+several rules that were invalid or overridden. `MIGRATION.md` lists the 2.0.0 changes, the 2.2.0 restore rule, and the CSS
 that restores the 1.5.0 look.
 
 ## Contributing

@@ -1,4 +1,4 @@
-import { createReadStream, existsSync, statSync } from "node:fs";
+import { createReadStream, existsSync, readFileSync, statSync } from "node:fs";
 import { createServer } from "node:http";
 import { extname, join, normalize, sep } from "node:path";
 
@@ -12,6 +12,24 @@ const types = {
   ".svg": "image/svg+xml",
   ".png": "image/png",
   ".json": "application/json",
+};
+
+// Send the same response headers as production, so the e2e suite runs under
+// the real Content-Security-Policy. Vercel sources are path-to-regexp; the
+// ones in vercel.json are plain regex groups, so they are matched anchored.
+// Every matching block applies, in order, and a later block wins a repeated key.
+const vercel = JSON.parse(readFileSync(join(root, "vercel.json"), "utf8"));
+const headerRules = (vercel.headers || []).map(({ source, headers }) => ({
+  pattern: new RegExp(`^${source}$`),
+  headers,
+}));
+const headersFor = (pathname) => {
+  const out = {};
+  for (const { pattern, headers } of headerRules) {
+    if (!pattern.test(pathname)) continue;
+    for (const { key, value } of headers) out[key.toLowerCase()] = value;
+  }
+  return out;
 };
 
 const fileFor = (pathname) => {
@@ -35,13 +53,15 @@ const fileFor = (pathname) => {
 };
 
 createServer((req, res) => {
+  const pathname = decodeURIComponent((req.url || "/").split("?")[0]);
+  const headers = headersFor(pathname);
   const file = fileFor(req.url || "/");
   if (!file) {
-    res.writeHead(404, { "content-type": "text/plain; charset=utf-8" });
+    res.writeHead(404, { ...headers, "content-type": "text/plain; charset=utf-8" });
     res.end("not found");
     return;
   }
-  res.writeHead(200, { "content-type": types[extname(file)] || "application/octet-stream" });
+  res.writeHead(200, { ...headers, "content-type": types[extname(file)] || "application/octet-stream" });
   createReadStream(file).pipe(res);
 }).listen(port, "127.0.0.1", () => {
   console.log(`site http://127.0.0.1:${port}`);

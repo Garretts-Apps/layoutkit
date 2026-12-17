@@ -1,3 +1,65 @@
+# 2.4.0: containers in shrink-to-fit parents
+
+`lk-grid`, `lk-switcher`, and `lk-sidebar` are query containers unless
+`container="off"`. `container-type: inline-size` makes an element's
+content width zero, so before 2.4.0 a parent that sizes itself to its
+content shrank them to a few pixels. The trap shows up in:
+
+- `lk-row` (children keep their content width), and `lk-spread` and `lk-cluster`
+- `lk-center`, which is absolutely positioned unless `overlay="off"`
+- `lk-stack align="center"` (or `start`, `end`, `place`, `center`)
+- `lk-popover`, which is `max-content` wide
+- your own `display: inline-block`, `float`, `position: absolute`, or
+  `width: fit-content` / `max-content` wrappers
+
+2.4.0 gives the three containers `contain-intrinsic-inline-size:
+var(--lk-container-fit, 20rem)`, so they report a 20rem content width to a
+shrink-to-fit parent. As a direct child of `lk-row`, `lk-spread`,
+`lk-cluster`, `lk-center`, `lk-stack`, or `lk-popover` they are also capped
+at `max-inline-size: 100%` and may shrink (`min-inline-size: 0`), so a narrow
+viewport does not overflow. In a block parent, a default `lk-stack`, a grid
+cell, or a sidebar or switcher slot nothing changes: they still fill the
+available width. Direct children of `lk-switcher` keep a zero content width,
+so nested containers still share the switcher's row.
+
+One case can look different: your own flex container whose children are
+`flex: auto` (or `flex-grow` with `flex-basis: auto`). A grid, switcher, or
+sidebar there used to start from zero and split the free space; it now
+starts from 20rem. Set `flex-basis: 0` on it, or
+`contain-intrinsic-inline-size: none` to get the old sizing.
+
+Choose the width yourself when 20rem is wrong:
+
+```css
+/* every container in a row toolbar */
+.toolbar lk-grid { --lk-container-fit: 32rem; }
+/* or size it like any other flex item */
+lk-row > lk-switcher { flex: 1 1 24rem; }
+```
+
+`container="off"` removes the containment, and with it the trap, and the
+container-query breakpoints. `layout="compact"` on `lk-box`, `lk-stack`, and
+`lk-sidebar`, and `adapt="scroll"` on `lk-row`, also set
+`container-type: inline-size` and do not get the 20rem width; give them an
+explicit width inside a shrink-to-fit parent.
+
+## Other fixes in 2.4.0
+
+- `container="off"` with `at="flex"` stacks again below `--lk-switch-at`. The
+  `sibling-count()` limit rule no longer overrides the `at="flex"` formula.
+- `adapt="off"` no longer sets `justify-content: flex-start`, so `justify`,
+  `place`, and `center` work beside it. It still turns off solo centering.
+- `lk-progress` grows from the left edge, and from the right edge under
+  `dir="rtl"`. 2.3.0 declared an invalid `transform-origin` and grew from the
+  middle.
+- `pattern="grid"` uses its `currentColor` lines where `color-mix()` exists.
+  2.3.0 wrote `to inline-end`, which gradients do not accept, so the fixed gray
+  fallback always won. The lines start at the right edge in RTL.
+- Snap scroll buttons point the other way in RTL.
+- `layout="compact"` stacks every `lk-row` inside the element, at any depth,
+  because `--lk-layout` inherits. To keep the rows in one subtree horizontal,
+  set `--lk-layout: none` on a wrapper around them.
+
 # 2.3.0: reveal removed
 
 `reveal` on `lk-box`, `lk-card`, and `lk-stack` no longer does anything. It

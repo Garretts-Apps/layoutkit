@@ -554,6 +554,7 @@ textarea.pg:focus-visible { outline-offset: -3px; }
 }
 #pg-preview { block-size: 100%; }
 #pg-preview [full-height] { min-block-size: 100%; }
+#pg-preview .pg-page { min-block-size: 16rem; }
 .pg-css {
   margin: 0;
   padding: 1rem 1.1rem;

@@ -4,6 +4,8 @@ on:
   pull_request:
   push:
     branches: [main]
+  # publish.yml calls this workflow so a release cannot skip the site walk.
+  workflow_call:
 
 permissions:
   contents: read

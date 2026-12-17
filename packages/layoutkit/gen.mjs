@@ -102,6 +102,7 @@ out.push(" *   --lk-ratio, --lk-divider-color, --lk-min-child-width, --lk-max-he
 out.push(" *   --lk-switch-at, --lk-sidebar-width, --lk-sidebar-content-min, --lk-sticky-top,");
 out.push(" *   --lk-snap-gap, --lk-pad, --lk-anchor, --lk-progress-color, --lk-popover-bg, --lk-popover-fg,");
 out.push(" *   --lk-space-fluid-*, --lk-overlay-inset, --lk-overlay-z, --lk-frame-size, --lk-frame-gutter,");
+out.push(" *   --lk-container-fit,");
 out.push(" *   --lk-base, --lk-hue, --lk-complement, --lk-tetrad, --lk-tetrad-2, --lk-tint, --lk-shade.");
 out.push(" */");
 
@@ -348,6 +349,14 @@ for (const r of RATIO) rule(`lk-aspect-ratio[ratio="${r}"]`, `aspect-ratio: ${r}
 rule(["img", "video", "iframe", "canvas", "svg"].map((tag) => `lk-aspect-ratio > ${tag}`).join(",\n  "), "display: block; width: 100%; height: 100%; inline-size: 100%; block-size: 100%; object-fit: cover;");
 
 section("Containers are on unless container=off. Fixed cols stack from the element's own inline size");
+// container-type: inline-size makes the element's content-based width zero.
+// A parent that sizes to its content (lk-row, lk-center, lk-stack[align],
+// lk-popover, inline-block) would shrink a grid, switcher, or sidebar to a few
+// pixels. contain-intrinsic-inline-size gives it a content width again, and the
+// LayoutKit parents that size to content also cap it at their own width.
+// Both rules have the specificity of one attribute, so an author's width wins.
+// A switcher's children share its row from flex-basis auto, so a container
+// child keeps the zero content width it had before.
 lines(`
 @supports (container-type: inline-size) and (width: 1cqi) {
   lk-switcher:not([container="off"]) {
@@ -361,6 +370,16 @@ lines(`
   lk-grid:not([container="off"]) {
     container-type: inline-size;
     container-name: lk-grid;
+  }
+  :where(lk-switcher:not([container="off"]), lk-sidebar:not([container="off"]), lk-grid:not([container="off"])) {
+    contain-intrinsic-inline-size: var(--lk-container-fit, 20rem);
+  }
+  :where(lk-row, lk-spread, lk-cluster, lk-center, lk-stack, lk-popover) > :where(lk-switcher, lk-sidebar, lk-grid):not([container="off"]) {
+    max-inline-size: 100%;
+    min-inline-size: 0;
+  }
+  :where(lk-switcher) > :where(lk-switcher, lk-sidebar, lk-grid) {
+    contain-intrinsic-inline-size: none;
   }
   lk-switcher[at="flex"]:not([container="off"]) > * {
     flex-basis: calc((var(--lk-switch-at, 30rem) - 100cqi) * 999);
@@ -415,6 +434,11 @@ lines(`
 `);
 
 section("Switcher limit — default 4. limit=off keeps every child in the threshold layout");
+// at="flex" keeps its own flex-basis formula. The nth-last-child rules below
+// still stack it past the limit; the sibling-count() rule would otherwise set
+// flex-basis 0 at equal specificity and the switcher would never stack. The
+// exclusion is inside :where() so the rule keeps its old specificity and the
+// enumerated at="..." container queries still beat it.
 rule('lk-switcher:not([limit="off"]):not([limit="2"]):not([limit="3"]):not([limit="5"]):not([limit="6"])', "--lk-limit: 4;");
 for (const limit of [2, 3, 4, 5, 6]) {
   const from = limit + 1;
@@ -428,7 +452,7 @@ rule('lk-switcher:not([limit="off"]):not([limit="2"]):not([limit="3"]):not([limi
 rule('lk-switcher[limit="off"]', "--lk-limit: 999;");
 lines(`
 @supports (flex-basis: calc(sibling-count() * 1%)) {
-  lk-switcher:not([limit="off"]) > * {
+  lk-switcher:not([limit="off"]):where(:not([at="flex"])) > * {
     flex-basis: calc(max(0, sibling-count() - var(--lk-limit, 4)) * 100%);
   }
 }
@@ -640,8 +664,11 @@ lk-progress {
   block-size: 0.25rem;
   inline-size: 100%;
   margin: 0;
-  transform-origin: inline-start;
+  transform-origin: left;
   background: var(--lk-progress-color, var(--lk-divider-color, #e5e7eb));
+}
+lk-progress:dir(rtl) {
+  transform-origin: right;
 }
 @supports (animation-timeline: scroll(root)) {
   lk-progress,
@@ -841,7 +868,8 @@ lines(`
 
 section("Opt-outs and 2.0 extras — square, sticky, container height, scrolling rows");
 rule('lk-switcher[container="off"],\n  lk-sidebar[container="off"],\n  lk-grid[container="off"]', "container-type: normal; container-name: none;");
-rule('lk-row[adapt="off"],\n  lk-stack[adapt="off"]', "justify-content: flex-start;");
+// adapt="off" only opts out of the solo-centering rule, which already excludes
+// it. It sets nothing itself, so justify, place, and center keep working.
 rule('lk-scroll-area[snap="off"]', "scroll-snap-type: none;");
 rule("lk-box[sticky],\n  lk-stack[sticky],\n  lk-row[sticky]", "position: sticky; inset-block-start: var(--lk-sticky-top, 0px); z-index: var(--lk-sticky-z, 1);");
 for (const [k, v] of Object.entries(SQUARE)) {
@@ -849,6 +877,10 @@ for (const [k, v] of Object.entries(SQUARE)) {
 }
 rule('lk-center[full-height="container"],\n  lk-stack[full-height="container"],\n  lk-row[full-height="container"],\n  lk-cover[size="container"]', "min-block-size: 100%;");
 atSupports('(min-block-size: 100cqb)', 'lk-center[full-height="container"],\n  lk-stack[full-height="container"],\n  lk-row[full-height="container"],\n  lk-cover[size="container"]', "min-block-size: 100cqb;");
+// layout="compact" sets an inherited custom property, so the style query below
+// stacks every lk-row inside the element, at any depth, not only direct
+// children. Setting --lk-layout to any other value on a wrapper keeps the rows
+// under it horizontal. MIGRATION.md documents both.
 lines(`
 @supports (container-type: inline-size) {
   lk-row[adapt="scroll"] {
@@ -887,6 +919,16 @@ lines(`
   lk-scroll-area[snap]:not([snap="off"])::scroll-button(inline-end),
   lk-scroll-area[direction="horizontal"]:not([snap="off"])::scroll-button(inline-end) {
     content: "›" / "Next";
+  }
+  lk-row[snap]:dir(rtl)::scroll-button(inline-start),
+  lk-scroll-area[snap]:not([snap="off"]):dir(rtl)::scroll-button(inline-start),
+  lk-scroll-area[direction="horizontal"]:not([snap="off"]):dir(rtl)::scroll-button(inline-start) {
+    content: "›" / "Previous";
+  }
+  lk-row[snap]:dir(rtl)::scroll-button(inline-end),
+  lk-scroll-area[snap]:not([snap="off"]):dir(rtl)::scroll-button(inline-end),
+  lk-scroll-area[direction="horizontal"]:not([snap="off"]):dir(rtl)::scroll-button(inline-end) {
+    content: "‹" / "Next";
   }
   lk-row[snap]::scroll-marker,
   lk-scroll-area[snap]:not([snap="off"])::scroll-marker,
@@ -1061,9 +1103,13 @@ section("Patterns and blend — gradient textures and background-blend-mode. Opt
 rule('lk-box[pattern="checker"]', "background-image: repeating-conic-gradient(#d4d4d8 0% 25%, transparent 0% 50%); background-size: 1rem 1rem;");
 rule('lk-box[pattern="dots"]', "background-image: radial-gradient(circle, #71717a 1px, transparent 1.5px); background-size: 1rem 1rem;");
 rule('lk-box[pattern="grid"]', "background-image: repeating-linear-gradient(to right, #71717a 0 1px, transparent 1px 1.5rem), repeating-linear-gradient(to bottom, #71717a 0 1px, transparent 1px 1.5rem);");
+// Gradients take physical sides only. The RTL rule starts the lines at the
+// right edge; it is one pseudo-class more specific, so it wins in both tiers.
+rule('lk-box[pattern="grid"]:dir(rtl)', "background-image: repeating-linear-gradient(to left, #71717a 0 1px, transparent 1px 1.5rem), repeating-linear-gradient(to bottom, #71717a 0 1px, transparent 1px 1.5rem);");
 atSupports("(color: color-mix(in srgb, currentColor 20%, transparent))", 'lk-box[pattern="checker"]', "background-image: repeating-conic-gradient(color-mix(in srgb, currentColor 16%, transparent) 0% 25%, transparent 0% 50%);");
 atSupports("(color: color-mix(in srgb, currentColor 20%, transparent))", 'lk-box[pattern="dots"]', "background-image: radial-gradient(circle, color-mix(in srgb, currentColor 45%, transparent) 1px, transparent 1.5px);");
-atSupports("(color: color-mix(in srgb, currentColor 20%, transparent))", 'lk-box[pattern="grid"]', "background-image: repeating-linear-gradient(to inline-end, color-mix(in srgb, currentColor 28%, transparent) 0 1px, transparent 1px 1.5rem), repeating-linear-gradient(to block-end, color-mix(in srgb, currentColor 28%, transparent) 0 1px, transparent 1px 1.5rem);");
+atSupports("(color: color-mix(in srgb, currentColor 20%, transparent))", 'lk-box[pattern="grid"]', "background-image: repeating-linear-gradient(to right, color-mix(in srgb, currentColor 28%, transparent) 0 1px, transparent 1px 1.5rem), repeating-linear-gradient(to bottom, color-mix(in srgb, currentColor 28%, transparent) 0 1px, transparent 1px 1.5rem);");
+atSupports("(color: color-mix(in srgb, currentColor 20%, transparent))", 'lk-box[pattern="grid"]:dir(rtl)', "background-image: repeating-linear-gradient(to left, color-mix(in srgb, currentColor 28%, transparent) 0 1px, transparent 1px 1.5rem), repeating-linear-gradient(to bottom, color-mix(in srgb, currentColor 28%, transparent) 0 1px, transparent 1px 1.5rem);");
 rule('lk-box[blend="color"]', "background-blend-mode: color;");
 rule('lk-box[blend="saturation"]', "background-blend-mode: saturation;");
 rule('lk-box[blend="multiply"]', "background-blend-mode: multiply;");
@@ -1288,23 +1334,68 @@ lines(`
 out.push("}");
 
 const css = out.join("\n") + "\n";
+
+// Tag -> attribute -> enumerated values, read back from the stylesheet itself.
+// check-package reads the same selectors to keep jsx.d.ts in step; the Neovim
+// plugin completes from this table, so it cannot name a tag or value the CSS
+// does not style. An attribute with no values is boolean.
+const attributeMap = () => {
+  const map = new Map();
+  const add = (tag, attr, value) => {
+    if (!map.has(tag)) map.set(tag, new Map());
+    const attrs = map.get(tag);
+    if (!attrs.has(attr)) attrs.set(attr, new Set());
+    if (value) attrs.get(attr).add(value);
+  };
+  for (const [, tag, attr, value] of css.matchAll(/(lk-[a-z0-9-]+)\[([a-z][\w-]*)(?:="([^"]*)")?\]/g)) add(tag, attr, value);
+  // "off" is often only ever excluded, as in lk-row:not([adapt="off"]). List
+  // it too; other excluded values belong to other tags or to the default.
+  for (const [, tag, chain] of css.matchAll(/(lk-[a-z0-9-]+)((?:\[[^\]]*\]|:not\(\[[^\]]*\]\)|:where\(:not\(\[[^\]]*\]\)\))+)/g)) {
+    for (const [, attr] of chain.matchAll(/:not\(\[([a-z][\w-]*)="off"\]\)/g)) add(tag, attr, "off");
+  }
+  return map;
+};
+const lua = (text) => `"${text.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`;
+const attrsLua = () => {
+  const lines = [
+    "-- Generated by packages/layoutkit/gen.mjs from layoutkit.css. Do not edit;",
+    "-- run `npm run build`. Tag -> attribute -> enumerated values ({} is boolean).",
+    "return {",
+  ];
+  const map = attributeMap();
+  for (const tag of [...map.keys()].sort()) {
+    lines.push(`  [${lua(tag)}] = {`);
+    const attrs = map.get(tag);
+    for (const attr of [...attrs.keys()].sort()) {
+      const values = [...attrs.get(attr)];
+      lines.push(`    [${lua(attr)}] = { ${values.map(lua).join(", ")}${values.length ? " " : ""}},`);
+    }
+    lines.push("  },");
+  }
+  lines.push("}");
+  return lines.join("\n") + "\n";
+};
+
 const pkgDir = dirname(fileURLToPath(import.meta.url));
+const repoRoot = join(pkgDir, "..", "..");
 // Write the canonical package copy AND the docs-site download copy from the
-// same source so they can never drift.
+// same source so they can never drift. The Neovim attribute table comes from
+// the same CSS.
 const targets = [
-  join(pkgDir, "layoutkit.css"),
-  join(pkgDir, "..", "..", "layoutkit.css"), // site root — dogfooded by the docs + offered as the download
+  [join(pkgDir, "layoutkit.css"), css],
+  [join(repoRoot, "layoutkit.css"), css], // site root — dogfooded by the docs + offered as the download
+  [join(repoRoot, "neovim-plugin", "lua", "layoutkit", "attrs.lua"), attrsLua()],
 ];
 const check = process.argv.includes("--check");
 if (check) {
-  const drifted = targets.filter((target) => !existsSync(target) || readFileSync(target, "utf8") !== css);
+  const drifted = targets.filter(([target, text]) => !existsSync(target) || readFileSync(target, "utf8") !== text);
   if (drifted.length) {
-    console.error(`layoutkit.css is out of date:\n${drifted.map((target) => `- ${target}`).join("\n")}\nRun: npm run build`);
+    console.error(`generated files are out of date:\n${drifted.map(([target]) => `- ${target}`).join("\n")}\nRun: npm run build`);
     process.exit(1);
   }
-  console.log("generated layoutkit.css matches the committed files");
+  console.log("generated layoutkit.css and attrs.lua match the committed files");
 } else {
-  for (const target of targets) writeFileSync(target, css);
+  for (const [target, text] of targets) writeFileSync(target, text);
   const kb = (Buffer.byteLength(css, "utf8") / 1024).toFixed(1);
-  console.log(`Wrote layoutkit.css (${kb} KB, ${out.filter((l) => l.includes("{") && !l.includes("@layer")).length} rules) -> ${targets.length} targets`);
+  console.log(`Wrote layoutkit.css (${kb} KB, ${out.filter((l) => l.includes("{") && !l.includes("@layer")).length} rules) -> 2 targets, and neovim-plugin attrs.lua`);
 }
