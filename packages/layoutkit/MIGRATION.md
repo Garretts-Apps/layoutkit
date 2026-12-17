@@ -19,7 +19,14 @@ shrink-to-fit parent. As a direct child of `lk-row`, `lk-spread`,
 at `max-inline-size: 100%` and may shrink (`min-inline-size: 0`), so a narrow
 viewport does not overflow. In a block parent, a default `lk-stack`, a grid
 cell, or a sidebar or switcher slot nothing changes: they still fill the
-available width.
+available width. Direct children of `lk-switcher` keep a zero content width,
+so nested containers still share the switcher's row.
+
+One case can look different: your own flex container whose children are
+`flex: auto` (or `flex-grow` with `flex-basis: auto`). A grid, switcher, or
+sidebar there used to start from zero and split the free space; it now
+starts from 20rem. Set `flex-basis: 0` on it, or
+`contain-intrinsic-inline-size: none` to get the old sizing.
 
 Choose the width yourself when 20rem is wrong:
 

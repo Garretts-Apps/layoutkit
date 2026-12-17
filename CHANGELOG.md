@@ -5,14 +5,14 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## 2.4.0
 
-The stylesheet is 88,538 bytes (13,943 bytes gzipped). Nothing is removed
+The stylesheet is 88,664 bytes (13,953 bytes gzipped). Nothing is removed
 and no attribute changes meaning on purpose, so this is a minor release.
 2.4.0 is not on npm yet; the registry serves 1.3.2. `MIGRATION.md` has a
 2.4.0 section.
 
 ### Fixed
 
-- `lk-grid`, `lk-switcher`, and `lk-sidebar` no longer collapse to a few pixels inside a parent that sizes to its content (`lk-row`, `lk-center`, `lk-stack align="center"`, `lk-popover`, an inline-block). Containment hid their content width. They now report `contain-intrinsic-inline-size: var(--lk-container-fit, 20rem)`, and as direct children of `lk-row`, `lk-spread`, `lk-cluster`, `lk-center`, `lk-stack`, or `lk-popover` they are capped at the parent's width and may shrink. Block parents are unchanged.
+- `lk-grid`, `lk-switcher`, and `lk-sidebar` no longer collapse to a few pixels inside a parent that sizes to its content (`lk-row`, `lk-center`, `lk-stack align="center"`, `lk-popover`, an inline-block). Containment hid their content width. They now report `contain-intrinsic-inline-size: var(--lk-container-fit, 20rem)`, and as direct children of `lk-row`, `lk-spread`, `lk-cluster`, `lk-center`, `lk-stack`, or `lk-popover` they are capped at the parent's width and may shrink. Block parents and switcher children are unchanged.
 - `container="off"` with `at="flex"` stacks below `--lk-switch-at` again. The `sibling-count()` limit rule had the same specificity and came later, so it set `flex-basis` to 0.
 - `adapt="off"` no longer sets `justify-content: flex-start`, which overrode `justify`, `place`, and `center`. It still turns off solo centering.
 - `lk-progress` grows from the left edge, or the right edge under `dir="rtl"`. `transform-origin: inline-start` is not a valid value, so the bar grew from the middle.
@@ -23,7 +23,7 @@ and no attribute changes meaning on purpose, so this is a minor release.
 
 ### Changed (visual behavior)
 
-- A grid, switcher, or sidebar in a shrink-to-fit parent is 20rem wide (capped at the parent) instead of nearly zero. Set `--lk-container-fit`, a `flex-basis`, or a width to choose another size.
+- A grid, switcher, or sidebar in a shrink-to-fit parent is 20rem wide (capped at the parent) instead of nearly zero. Set `--lk-container-fit`, a `flex-basis`, or a width to choose another size. In your own `flex: auto` rows such a container now starts from 20rem instead of 0; `MIGRATION.md` has the one-line restore.
 
 ### Site and tooling
 

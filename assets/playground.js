@@ -127,7 +127,7 @@
       else if (place === "between" || place === "around" || place === "evenly") d.push(["justify-content", JUSTIFY[place]], ["align-content", JUSTIFY[place]]);
       if (has(p, "subgrid") && p.subgrid !== "rows") d.push(["grid-template-columns", "subgrid"], ["grid-column", "1 / -1"]);
       if (p.subgrid === "rows" || p.subgrid === "both") d.push(["grid-template-rows", "subgrid"], ["grid-row", "1 / -1"]);
-      if (p.container !== "off") d.push(["container-type", "inline-size"], ["container-name", "lk-grid"]);
+      if (p.container !== "off") d.push(["container-type", "inline-size"], ["container-name", "lk-grid"], ["contain-intrinsic-inline-size", "20rem"]);
       return d;
     },
     "lk-cluster"(p) {
@@ -135,7 +135,7 @@
     },
     "lk-switcher"(p) {
       const d = [["display", "flex"], ["flex-wrap", "wrap"], ["gap", sp(str(p, "gap", "md"))]];
-      if (p.container !== "off") d.push(["container-type", "inline-size"], ["container-name", "lk-switcher"]);
+      if (p.container !== "off") d.push(["container-type", "inline-size"], ["container-name", "lk-switcher"], ["contain-intrinsic-inline-size", "20rem"]);
       return d;
     },
     "lk-columns"(p) {
@@ -145,7 +145,7 @@
     },
     "lk-sidebar"(p) {
       const d = [["display", "flex"], ["flex-wrap", "wrap"], ["gap", sp(str(p, "gap", "md"))]];
-      if (p.container !== "off") d.push(["container-type", "inline-size"], ["container-name", "lk-sidebar"]);
+      if (p.container !== "off") d.push(["container-type", "inline-size"], ["container-name", "lk-sidebar"], ["contain-intrinsic-inline-size", "20rem"]);
       return d;
     },
     "lk-cover"(p) {

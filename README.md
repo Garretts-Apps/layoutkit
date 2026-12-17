@@ -1,7 +1,7 @@
 # LayoutKit
 
 LayoutKit is one CSS file of layout tags for semantic HTML. The file is
-88,538 bytes (13,943 bytes gzipped). There is no runtime JavaScript, no
+88,664 bytes (13,953 bytes gzipped). There is no runtime JavaScript, no
 dependency, and no build step to use it: link the stylesheet or import it once.
 
 It ships as `layoutkit-css` on npm:

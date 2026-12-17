@@ -355,6 +355,8 @@ section("Containers are on unless container=off. Fixed cols stack from the eleme
 // pixels. contain-intrinsic-inline-size gives it a content width again, and the
 // LayoutKit parents that size to content also cap it at their own width.
 // Both rules have the specificity of one attribute, so an author's width wins.
+// A switcher's children share its row from flex-basis auto, so a container
+// child keeps the zero content width it had before.
 lines(`
 @supports (container-type: inline-size) and (width: 1cqi) {
   lk-switcher:not([container="off"]) {
@@ -375,6 +377,9 @@ lines(`
   :where(lk-row, lk-spread, lk-cluster, lk-center, lk-stack, lk-popover) > :where(lk-switcher, lk-sidebar, lk-grid):not([container="off"]) {
     max-inline-size: 100%;
     min-inline-size: 0;
+  }
+  :where(lk-switcher) > :where(lk-switcher, lk-sidebar, lk-grid) {
+    contain-intrinsic-inline-size: none;
   }
   lk-switcher[at="flex"]:not([container="off"]) > * {
     flex-basis: calc((var(--lk-switch-at, 30rem) - 100cqi) * 999);
@@ -431,7 +436,9 @@ lines(`
 section("Switcher limit — default 4. limit=off keeps every child in the threshold layout");
 // at="flex" keeps its own flex-basis formula. The nth-last-child rules below
 // still stack it past the limit; the sibling-count() rule would otherwise set
-// flex-basis 0 at equal specificity and the switcher would never stack.
+// flex-basis 0 at equal specificity and the switcher would never stack. The
+// exclusion is inside :where() so the rule keeps its old specificity and the
+// enumerated at="..." container queries still beat it.
 rule('lk-switcher:not([limit="off"]):not([limit="2"]):not([limit="3"]):not([limit="5"]):not([limit="6"])', "--lk-limit: 4;");
 for (const limit of [2, 3, 4, 5, 6]) {
   const from = limit + 1;
@@ -445,7 +452,7 @@ rule('lk-switcher:not([limit="off"]):not([limit="2"]):not([limit="3"]):not([limi
 rule('lk-switcher[limit="off"]', "--lk-limit: 999;");
 lines(`
 @supports (flex-basis: calc(sibling-count() * 1%)) {
-  lk-switcher:not([limit="off"]):not([at="flex"]) > * {
+  lk-switcher:not([limit="off"]):where(:not([at="flex"])) > * {
     flex-basis: calc(max(0, sibling-count() - var(--lk-limit, 4)) * 100%);
   }
 }
@@ -1334,12 +1341,17 @@ const css = out.join("\n") + "\n";
 // does not style. An attribute with no values is boolean.
 const attributeMap = () => {
   const map = new Map();
-  for (const match of css.matchAll(/(lk-[a-z0-9-]+)\[([a-z][\w-]*)(?:="([^"]*)")?\]/g)) {
-    const [, tag, attr, value] = match;
+  const add = (tag, attr, value) => {
     if (!map.has(tag)) map.set(tag, new Map());
     const attrs = map.get(tag);
     if (!attrs.has(attr)) attrs.set(attr, new Set());
     if (value) attrs.get(attr).add(value);
+  };
+  for (const [, tag, attr, value] of css.matchAll(/(lk-[a-z0-9-]+)\[([a-z][\w-]*)(?:="([^"]*)")?\]/g)) add(tag, attr, value);
+  // "off" is often only ever excluded, as in lk-row:not([adapt="off"]). List
+  // it too; other excluded values belong to other tags or to the default.
+  for (const [, tag, chain] of css.matchAll(/(lk-[a-z0-9-]+)((?:\[[^\]]*\]|:not\(\[[^\]]*\]\)|:where\(:not\(\[[^\]]*\]\)\))+)/g)) {
+    for (const [, attr] of chain.matchAll(/:not\(\[([a-z][\w-]*)="off"\]\)/g)) add(tag, attr, "off");
   }
   return map;
 };

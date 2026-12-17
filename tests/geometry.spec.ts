@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 
 // Computed geometry for layoutkit.css: sizes and positions in a real layout,
@@ -87,6 +89,51 @@ test.describe("layoutkit.css geometry", () => {
       const [e, f] = await childTops(page, "#wide");
       expect(f, "wide switcher stays a row").toBe(e);
     }
+  });
+
+  test("enumerated at thresholds still stack from the switcher's own width", async ({ page }) => {
+    const cases: [string, string, boolean][] = [
+      ["xs", "18rem", true], ["xs", "22rem", false],
+      ["sm", "22rem", true], ["sm", "26rem", false],
+      ["md", "28rem", true], ["md", "32rem", false],
+      ["lg", "34rem", true], ["lg", "42rem", false],
+      ["xl", "44rem", true], ["xl", "50rem", false],
+      ["2xl", "60rem", true], ["2xl", "66rem", false],
+    ];
+    await load(page, doc(cases.map(([at, width], i) =>
+      `<div style="inline-size: ${width}"><lk-switcher id="at${i}" at="${at}"><div>a</div><div>b</div></lk-switcher></div>`).join("")));
+    for (const [i, [at, width, stacks]] of cases.entries()) {
+      const [a, b] = await childTops(page, `#at${i}`);
+      expect(b > a, `at="${at}" in ${width} ${stacks ? "stacks" : "stays a row"}`).toBe(stacks);
+    }
+  });
+
+  test("containers inside a switcher share its row without sibling-count()", async ({ page }) => {
+    // Browsers without sibling-count() keep flex-basis: auto on switcher
+    // children, so a container child must still report no content width.
+    const css = readFileSync(join(process.cwd(), "layoutkit.css"), "utf8")
+      .replace(/@supports \(flex-basis: calc\(sibling-count\(\) \* 1%\)\) \{[\s\S]*?\n {2}\}\n/, "");
+    expect(css).not.toContain("sibling-count()");
+    const html = doc(`<div style="inline-size: 40rem"><lk-switcher id="outer">
+      <lk-grid cols="2"><div>a</div><div>b</div></lk-grid>
+      <lk-sidebar><nav>n</nav><p>c</p></lk-sidebar>
+      <lk-switcher><div>x</div><div>y</div></lk-switcher>
+    </lk-switcher></div>`).replace('<link rel="stylesheet" href="/layoutkit.css">', `<style>${css}</style>`);
+    await load(page, html);
+    const tops = await childTops(page, "#outer");
+    expect(new Set(tops).size, "all three on one row").toBe(1);
+  });
+
+  test("snap scroll buttons point the right way in RTL", async ({ page }) => {
+    await load(page, doc(`<lk-row id="ltr" snap><div>a</div><div>b</div></lk-row><lk-row id="rtl" dir="rtl" snap><div>a</div><div>b</div></lk-row>`));
+    const content = (id: string, edge: string) =>
+      page.locator(`#${id}`).evaluate((el, e) => getComputedStyle(el, `::scroll-button(${e})`).content, edge);
+    const supported = await page.evaluate(() => CSS.supports("selector(::scroll-button(inline-start))"));
+    test.skip(!supported, "::scroll-button() is not supported here");
+    expect(await content("ltr", "inline-start")).toContain("‹");
+    expect(await content("ltr", "inline-end")).toContain("›");
+    expect(await content("rtl", "inline-start")).toContain("›");
+    expect(await content("rtl", "inline-end")).toContain("‹");
   });
 
   test('adapt="off" keeps justify, place, and center', async ({ page }) => {

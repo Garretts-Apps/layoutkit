@@ -98,7 +98,7 @@ return {
     ["scope"] = { "root", "nearest" },
   },
   ["lk-row"] = {
-    ["adapt"] = { "solo", "scroll" },
+    ["adapt"] = { "solo", "scroll", "off" },
     ["align"] = { "start", "center", "end", "stretch", "baseline" },
     ["bands"] = { },
     ["center"] = { },
@@ -148,7 +148,7 @@ return {
     ["width"] = { "xs", "sm", "md", "lg", "xl", "2xl", "3xl", "prose", "full" },
   },
   ["lk-stack"] = {
-    ["adapt"] = { "solo" },
+    ["adapt"] = { "solo", "off" },
     ["align"] = { "start", "center", "end", "stretch", "baseline" },
     ["bands"] = { },
     ["center"] = { },

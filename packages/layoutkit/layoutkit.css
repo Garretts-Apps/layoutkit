@@ -936,6 +936,9 @@
       max-inline-size: 100%;
       min-inline-size: 0;
     }
+    :where(lk-switcher) > :where(lk-switcher, lk-sidebar, lk-grid) {
+      contain-intrinsic-inline-size: none;
+    }
     lk-switcher[at="flex"]:not([container="off"]) > * {
       flex-basis: calc((var(--lk-switch-at, 30rem) - 100cqi) * 999);
     }
@@ -1008,7 +1011,7 @@
   lk-switcher:not([limit="off"]):not([limit="2"]):not([limit="3"]):not([limit="5"]):not([limit="6"]) > :nth-last-child(n + 5) ~ * { flex-basis: 100%; }
   lk-switcher[limit="off"] { --lk-limit: 999; }
   @supports (flex-basis: calc(sibling-count() * 1%)) {
-    lk-switcher:not([limit="off"]):not([at="flex"]) > * {
+    lk-switcher:not([limit="off"]):where(:not([at="flex"])) > * {
       flex-basis: calc(max(0, sibling-count() - var(--lk-limit, 4)) * 100%);
     }
   }
